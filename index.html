@@ -1960,6 +1960,7 @@ var flowKnLookupToken = 0;
 var flowDogCount = 1;
 var extraDogImageFiles = {};
 var extraDogImageRequestIds = {};
+var flowStepTransitionActive = false;
 var extraDogImageUploaded = {};
 
 var breedSizeHints = {
@@ -2559,6 +2560,9 @@ function validateFlowPets() {
 }
 
 async function flowGoStep(n) {
+  if (flowStepTransitionActive) return;
+  flowStepTransitionActive = true;
+  try {
   // Validate before going forward
   if (n === 2) {
     if (!flowCustomerType) { alert('Bitte wähle ob du Bestands- oder Neukunde bist.'); return; }
@@ -2603,6 +2607,9 @@ async function flowGoStep(n) {
     document.getElementById('stepNum'+i).classList.add('done');
     document.getElementById('stepNum'+i).textContent = '✓';
     document.getElementById('stepLbl'+i).classList.add('done');
+  }
+  } finally {
+    flowStepTransitionActive = false;
   }
 }
 
