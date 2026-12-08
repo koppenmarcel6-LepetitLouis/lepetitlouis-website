@@ -21,7 +21,6 @@ function gtag(){dataLayer.push(arguments);}
   var consentState = savedConsent === 'granted' ? 'granted' : 'denied';
   gtag('consent', 'default', {
     ad_storage: consentState,
-    analytics_storage: consentState,
     ad_user_data: consentState,
     ad_personalization: consentState,
     wait_for_update: 500
@@ -38,6 +37,7 @@ function trackGoogleAdsBookingStart() {
   if (lplBookingStartTracked || typeof gtag !== 'function') return;
   lplBookingStartTracked = true;
   gtag('event', 'page_view', {
+    send_to: 'AW-18211994987',
     page_title: 'Terminbuchung gestartet',
     // Google Ads matches this exact virtual URL for the booking-start conversion.
     page_location: 'https://www.lepetitlouis.com/#booking-started'
@@ -49,12 +49,12 @@ function setGoogleAdsConsent(granted) {
   try { localStorage.setItem('lpl_google_ads_consent', consentState); } catch (e) {}
   gtag('consent', 'update', {
     ad_storage: consentState,
-    analytics_storage: consentState,
     ad_user_data: consentState,
     ad_personalization: consentState
   });
   var banner = document.getElementById('lpl-consent-banner');
   if (banner) banner.hidden = true;
+  document.dispatchEvent(new Event('lpl:ads-consent-ready'));
 }
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -64,6 +64,7 @@ document.addEventListener('DOMContentLoaded', function() {
   if (banner && savedConsent !== 'granted' && savedConsent !== 'denied') banner.hidden = false;
 });
 </script>
+<script defer src="/assets/marketing-analytics.js"></script>
 <title>Le Petit Louis – Hundesalon Hamburg-Harburg</title>
 <meta name="description" content="Le petit Louis – Hundesalon in Hamburg-Heimfeld. Professionelle Fellpflege, sanft und individuell. Jetzt Termin online anfragen!">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
