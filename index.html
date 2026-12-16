@@ -1446,6 +1446,7 @@ footer{background:var(--brown-dark);padding:56px 0 0}
                 </div>
               </div>
               <div class="breed-size-warning" id="breedSizeWarning"></div>
+                <div id="dogMattingSection" hidden></div>
                <div class="ff"><label>Anmerkungen (optional)</label>
                  <textarea id="fv-notes" placeholder="Besonderheiten, Allergien…" style="min-height:60px;resize:vertical"></textarea>
                </div>
@@ -2090,6 +2091,29 @@ var servicePrices = {
 };
 
 var dogDurations = {'s':120,'m':150,'l':180,'xl':210};
+var mattingOptions = {
+  none: {label:'Keine Verfilzung', hint:'Leichte Verfilzungen sind inklusive', min:0, max:0, minutes:0},
+  medium: {label:'Mittlere Verfilzung', hint:'+20 € · +30 Min.', min:20, max:20, minutes:30},
+  severe: {label:'Starke Verfilzung', hint:'+20–50 € · +60 Min.', min:20, max:50, minutes:60}
+};
+
+function getMatting(value) {
+  return Object.prototype.hasOwnProperty.call(mattingOptions, value) ? mattingOptions[value] : null;
+}
+
+function mattingField(suffix) {
+  var id = 'fv-matting' + suffix;
+  return '<div class="ff"><label for="' + id + '">Verfilzung <span class="required-badge">Pflichtfeld</span></label>' +
+    '<select required id="' + id + '"><option value="">Bitte wählen</option>' +
+    Object.keys(mattingOptions).map(function(key) {
+      var option = mattingOptions[key];
+      return '<option value="' + key + '">' + option.label + ' (' + option.hint + ')</option>';
+    }).join('') + '</select></div>';
+}
+
+function formatBookingPrice(min, max) {
+  return formatPrice(min) + (max > min ? '–' + formatPrice(max) : '') + ' €';
+}
 
 function escapeFlowHtml(value) {
   return String(value || '').replace(/[&<>'"]/g, function(character) {
@@ -2115,6 +2139,7 @@ function renderExtraDogs() {
       breed: ((document.getElementById('fv-rasse-' + oldIndex) || {}).value || ''),
       service: ((document.getElementById('fv-leistung-' + oldIndex) || {}).value || ''),
       size: ((document.getElementById('fv-size-' + oldIndex) || {}).value || ''),
+      matting: ((document.getElementById('fv-matting-' + oldIndex) || {}).value || ''),
       notes: ((document.getElementById('fv-notes-' + oldIndex) || {}).value || '')
     };
   }
@@ -2153,6 +2178,7 @@ function renderExtraDogs() {
           '<option value="">Bitte wählen</option><option value="s">S – bis 40 cm</option><option value="m">M – bis 50 cm</option><option value="l">L – bis 60 cm</option><option value="xl">XL – bis 80 cm</option>' +
         '</select><div class="extra-dog-size-note" id="fv-size-note-' + index + '">Wird bei bekannter Rasse automatisch gesetzt.</div></div>' +
       '</div>' +
+      (flowCustomerType === 'existing' ? mattingField('-' + index) : '') +
       '<div class="ff"><label>Referenzbild (optional)</label><input type="file" id="fv-reference-image-' + index + '" accept="image/*" onchange="handleExtraDogImage(' + index + ',this)"><div class="extra-dog-image-name" id="fv-image-name-' + index + '"></div></div>' +
       '<div class="ff"><label>Anmerkungen zu Hund ' + index + ' (optional)</label><textarea id="fv-notes-' + index + '" style="min-height:54px;resize:vertical" placeholder="Besonderheiten, Allergien …">' + escapeFlowHtml(saved.notes) + '</textarea></div>' +
     '</div>';
@@ -2161,6 +2187,9 @@ function renderExtraDogs() {
   for (var restoreIndex = 2; flowAnimalType === 'dog' && restoreIndex <= flowDogCount; restoreIndex++) {
     if (previous[restoreIndex] && previous[restoreIndex].service) document.getElementById('fv-leistung-' + restoreIndex).value = previous[restoreIndex].service;
     if (previous[restoreIndex] && previous[restoreIndex].size) document.getElementById('fv-size-' + restoreIndex).value = previous[restoreIndex].size;
+    if (flowCustomerType === 'existing' && previous[restoreIndex]) {
+      document.getElementById('fv-matting-' + restoreIndex).value = previous[restoreIndex].matting;
+    }
     updateExtraDogSize(restoreIndex);
   }
 }
@@ -2232,11 +2261,16 @@ function collectFlowPets() {
       breed:((document.getElementById('fv-rasse' + suffix)||{}).value||'').trim(),
       size:flowAnimalType === 'cat' ? '' : (index === 1 ? flowSize : ((document.getElementById('fv-size-' + index)||{}).value||'')),
       service:flowAnimalType === 'cat' ? 'Katzenpflege' : ((document.getElementById('fv-leistung' + suffix)||{}).value||''),
+      matting:flowAnimalType === 'dog' && flowCustomerType === 'existing'
+        ? ((document.getElementById('fv-matting' + suffix)||{}).value||'') : '',
       notes:((document.getElementById('fv-notes' + suffix)||{}).value||'').trim(),
       imageRequestId:index === 1 ? referenceImageRequestId : (extraDogImageRequestIds[index]||'')
     };
-    pet.price = getPetPrice(pet);
-    pet.durationMinutes = getPetDuration(pet);
+    var basePrice = getPetPrice(pet);
+    var matting = getMatting(pet.matting) || mattingOptions.none;
+    pet.price = basePrice == null ? null : basePrice + matting.min;
+    pet.maxPrice = basePrice == null ? null : basePrice + matting.max;
+    pet.durationMinutes = getPetDuration(pet) + matting.minutes;
     pets.push(pet);
   }
   return pets;
@@ -2245,9 +2279,10 @@ function collectFlowPets() {
 function getMultiDogTotals(pets) {
   return pets.reduce(function(result, pet) {
     result.price += Number(pet.price || 0);
+    result.maxPrice += Number(pet.maxPrice || 0);
     result.durationMinutes += Number(pet.durationMinutes || 0);
     return result;
-  }, {price:0,durationMinutes:0});
+  }, {price:0,maxPrice:0,durationMinutes:0});
 }
 
 function formatDurationMinutes(minutes) {
@@ -2341,6 +2376,7 @@ function flowSelectAnimal(type) {
   if (catInfo) catInfo.classList.toggle('show', isCat);
   if (serviceSection) serviceSection.style.display = isCat ? 'none' : '';
   if (sizeSection) sizeSection.style.display = isCat ? 'none' : '';
+  refreshMattingField();
   if (dogCountWrap) dogCountWrap.classList.add('show');
   if (petCountLabel) petCountLabel.textContent = isCat ? 'Wie viele Katzen möchtest du gemeinsam buchen?' : 'Wie viele Hunde möchtest du gemeinsam buchen?';
   if (petCountHint) petCountHint.textContent = 'Bei mehreren ' + (isCat ? 'Katzen' : 'Hunden') + ' werden Preis, Anzahlung und benötigte Zeit automatisch zusammengerechnet.';
@@ -2366,6 +2402,16 @@ function flowSelectAnimal(type) {
   }
   renderExtraDogs();
   updateFormschnittAvailability(false);
+}
+
+function refreshMattingField() {
+  var mattingSection = document.getElementById('dogMattingSection');
+  if (mattingSection) {
+    var showMatting = flowAnimalType === 'dog' && flowCustomerType === 'existing';
+    mattingSection.hidden = !showMatting;
+    if (showMatting && !mattingSection.firstElementChild) mattingSection.innerHTML = mattingField('');
+    if (!showMatting) mattingSection.replaceChildren();
+  }
 }
 
 function getFlowPrice(size) {
@@ -2555,6 +2601,11 @@ function validateFlowPets() {
       alert('Der Formschnitt ist für die Rasse von ' + label + ' nicht als Online-Leistung hinterlegt. Bitte wähle eine andere Leistung.');
       return false;
     }
+    if (flowAnimalType === 'dog' && flowCustomerType === 'existing' && !getMatting(pet.matting)) {
+      var field = document.getElementById('fv-matting' + (index ? '-' + (index + 1) : ''));
+      if (field) field.reportValidity();
+      return false;
+    }
     if (pet.price == null || !pet.durationMinutes) { alert('Preis oder Dauer für ' + label + ' konnte nicht bestimmt werden. Bitte Auswahl prüfen.'); return false; }
   }
   return true;
@@ -2616,7 +2667,10 @@ async function flowGoStep(n) {
 
 function flowSelectType(type) {
   if (type === 'new' && !newCustomerBookingEnabled) return;
+  var changed = flowCustomerType !== type;
   flowCustomerType = type;
+  refreshMattingField();
+  if (changed) renderExtraDogs();
   document.getElementById('cardExisting').classList.toggle('selected', type==='existing');
   document.getElementById('cardNew').classList.toggle('selected', type==='new');
   var kn = document.getElementById('knInline');
@@ -2759,6 +2813,8 @@ function flowSkipKN() {
     return;
   }
   flowCustomerType = 'new';
+  refreshMattingField();
+  renderExtraDogs();
   document.getElementById('cardExisting').classList.remove('selected');
   document.getElementById('cardNew').classList.add('selected');
   document.getElementById('knInline').classList.remove('show');
@@ -2807,11 +2863,15 @@ function buildSummary() {
   if (name) html += '<div class="summary-row"><span>Name</span><span>'+escapeFlowHtml(name)+'</span></div>';
   html += '<div class="summary-row"><span>'+(pets.length === 1 ? 'Tier' : 'Tiere')+'</span><span>'+pets.length+' '+(flowAnimalType === 'cat' ? 'Katze' : (pets.length === 1 ? 'Hund' : 'Hunde'))+'</span></div>';
   pets.forEach(function(pet, index) {
-    var details = [pet.name, pet.breed, pet.size ? sizeLabel[pet.size] : '', pet.service].filter(Boolean).map(escapeFlowHtml).join(' · ');
+    var matting = getMatting(pet.matting);
+    var details = [pet.name, pet.breed, pet.size ? sizeLabel[pet.size] : '', pet.service,
+      matting ? matting.label : ''].filter(Boolean).map(escapeFlowHtml).join(' · ');
     html += '<div class="summary-row"><span>'+(flowAnimalType === 'cat' ? 'Katze' : 'Hund '+(index+1))+'</span><span>'+details+'</span></div>';
     if (pet.imageRequestId) html += '<div class="summary-row"><span>Referenzbild '+(index+1)+'</span><span>hochgeladen</span></div>';
   });
-  html += '<div class="summary-row"><span>Gesamtpreis</span><span>'+formatPrice(totals.price)+' €</span></div>';
+  var priceRange = totals.maxPrice > totals.price;
+  html += '<div class="summary-row"><span>'+(priceRange ? 'Voraussichtlicher Gesamtpreis' : 'Gesamtpreis')+'</span><span>'+formatBookingPrice(totals.price, totals.maxPrice)+'</span></div>';
+  if (priceRange) html += '<div class="multi-dog-duration-note">Anni bespricht den endgültigen Preis vor der Behandlung mit dir.</div>';
   html += '<div class="summary-row"><span>Benötigte Zeit</span><span>'+formatDurationMinutes(totals.durationMinutes)+'</span></div>';
   html += '<div class="summary-row"><span>Kundenstatus</span><span>'+(flowCustomerType==='existing' ? 'Bestandskunde' : 'Neukunde')+'</span></div>';
   if (pets.length > 1) html += '<div class="multi-dog-duration-note">Für alle '+(flowAnimalType === 'cat' ? 'Katzen' : 'Hunde')+' wird ein gemeinsamer, entsprechend langer Termin gesucht. Ab mehr als 9 Stunden teilen wir die Pflege persönlich auf zwei Termine auf.</div>';
@@ -2852,13 +2912,19 @@ function openZeegFinal() {
     alert('Die gemeinsame Pflege würde länger als 9 Stunden dauern. Bitte sende die Anfrage per WhatsApp, damit Anni zwei passende Termine einplant.');
     return;
   }
+  var withMatting = pets.some(function(pet) { return getMatting(pet.matting) && pet.matting !== 'none'; });
+  var useFlexibleDuration = pets.length > 1 || withMatting;
   var link;
-  if (pets.length > 1 && totals.durationMinutes <= 240) link = zeegLinks.multiA;
-  else if (pets.length > 1 && totals.durationMinutes <= 390) link = zeegLinks.multiB;
-  else if (pets.length > 1) link = zeegLinks.multiC;
+  if (pets.length === 1 && leistung === 'Welpeneingewöhnung') link = zeegLinks.puppy;
+  else if (useFlexibleDuration && totals.durationMinutes <= 240) link = zeegLinks.multiA;
+  else if (useFlexibleDuration && totals.durationMinutes <= 390) link = zeegLinks.multiB;
+  else if (useFlexibleDuration) link = zeegLinks.multiC;
   else if (flowAnimalType === 'cat') link = zeegLinks.cat;
   else link = leistung === 'Welpeneingewöhnung' ? zeegLinks.puppy : zeegLinks[firstPet.size];
-  if (!link) return;
+  if (!link) {
+    alert('Bitte sende die Anfrage per WhatsApp, damit Anni die passende Zeit einplanen kann.');
+    return;
+  }
   var customerCode = ((document.getElementById('knInputFlow') || {}).value || '').toUpperCase().replace(/[^A-ZÄÖÜ0-9]/g,'').slice(0,6);
   var fullCustomerCode = customerCode ? 'LPL-' + customerCode : '';
   var sizeOptions = {'s':'S (bis40cm)','m':'M (bis 50cm)','l':'L (bis 60cm)','xl':'XL (bis 80cm)'};
@@ -2872,18 +2938,25 @@ function openZeegFinal() {
   var statusNote = (flowCustomerType === 'existing' ? 'Bestandskunde' : 'Neukunde') +
     ' | Tierart: ' + (flowAnimalType === 'cat' ? 'Katze' : 'Hund');
   var infoText = statusNote;
+  if (firstPet.matting) {
+    infoText += ' | FellpflegeV1: ' + pets.map(function(pet) { return pet.matting; }).join(',');
+    if (pets.length === 1) infoText += ' | Verfilzung: ' + getMatting(firstPet.matting).label;
+  }
   if (flowCustomerType === 'existing' && fullCustomerCode) {
     infoText += ' | Kundennummer: ' + fullCustomerCode;
   }
   if (pets.length > 1) {
     var petsOverview = pets.map(function(pet, index) {
-      return (index + 1) + ': ' + pet.name + ', ' + pet.breed + ', ' + (sizeOptions[pet.size] || pet.size) + ', ' + pet.service + (pet.notes ? ', Hinweis: ' + pet.notes : '');
+      var matting = getMatting(pet.matting);
+      return (index + 1) + ': ' + pet.name + ', ' + pet.breed + ', ' + (sizeOptions[pet.size] || pet.size) + ', ' + pet.service +
+        (matting ? ', ' + matting.label : '') + (pet.notes ? ', Hinweis: ' + pet.notes : '');
     }).join(' / ');
     var imageIds = pets.map(function(pet) { return pet.imageRequestId; }).filter(Boolean).join(', ');
     infoText += ' | ' + (flowAnimalType === 'cat' ? 'Mehrkatzen-Buchung' : 'Mehrhund-Buchung') + ' | Tieranzahl: ' + pets.length;
     infoText += ' | Tiere: ' + petsOverview;
     infoText += ' | MehrtiereJSON: ' + encodeURIComponent(JSON.stringify(pets));
     infoText += ' | Gesamtpreis: ' + totals.price.toFixed(2);
+    if (totals.maxPrice > totals.price) infoText += ' | Preisobergrenze: ' + totals.maxPrice.toFixed(2);
     infoText += ' | Anzahlung: ' + (flowCustomerType === 'new' ? (totals.price * 0.5).toFixed(2) : '0.00');
     infoText += ' | GesamtdauerMinuten: ' + totals.durationMinutes;
     if (imageIds) infoText += ' | Referenzbild-IDs: ' + imageIds;
@@ -2936,7 +3009,7 @@ function openZeegFinal() {
     phone: telFormatted,
     phoneNumber: telFormatted,
     answers: zeegAnswers
-  }, pets.length > 1 ? totals.durationMinutes : null);
+  }, useFlexibleDuration || firstPet.matting ? totals.durationMinutes : null, Boolean(firstPet.matting));
 }
 
 function petsHavePendingCatImages() {
@@ -2947,7 +3020,7 @@ function petsHavePendingCatImages() {
   return false;
 }
 
-function showZeegModal(url, prefill, durationMinutes) {
+function showZeegModal(url, prefill, durationMinutes, requiresPrefill) {
   var existing = document.getElementById('zeegModal');
   if (existing) existing.remove();
 
@@ -2990,14 +3063,26 @@ function showZeegModal(url, prefill, durationMinutes) {
     var script = document.createElement('script');
     script.id = 'zeeg-embed-script';
     script.src = 'https://assets.zeeg.me/embed.min.js';
-    script.onload = function() { initZeegEmbed(url, prefill, durationMinutes); };
+    script.onload = function() { initZeegEmbed(url, prefill, durationMinutes, requiresPrefill); };
+    script.onerror = function() {
+      script.remove();
+      initZeegEmbed(url, prefill, durationMinutes, requiresPrefill);
+    };
     document.head.appendChild(script);
   } else {
-    setTimeout(function() { initZeegEmbed(url, prefill, durationMinutes); }, 100);
+    setTimeout(function() { initZeegEmbed(url, prefill, durationMinutes, requiresPrefill); }, 100);
   }
 }
 
-function initZeegEmbed(url, prefill, durationMinutes) {
+function initZeegEmbed(url, prefill, durationMinutes, requiresPrefill) {
+  var bookingUrl = new URL(url);
+  if (durationMinutes) bookingUrl.searchParams.set('duration', String(durationMinutes));
+  url = bookingUrl.toString();
+  var embedContainer = document.getElementById('zeeg-embed-container');
+  if (!embedContainer) return;
+  function showError() {
+    embedContainer.textContent = 'Der Kalender konnte nicht geladen werden. Bitte schließe ihn und versuche es erneut.';
+  }
   try {
     if (window.Zeeg && window.Zeeg.initInlineWidget) {
       // Zeeg prefill: name, email come from prefill object
@@ -3017,28 +3102,32 @@ function initZeegEmbed(url, prefill, durationMinutes) {
       if (durationMinutes) {
         var attempts = 0;
         var durationTimer = window.setInterval(function() {
-          attempts += 1;
-          var iframe = document.querySelector('#zeeg-embed-container iframe');
-          if (iframe && iframe.src) {
-            try {
-              var iframeUrl = new URL(iframe.src);
+          var iframe = embedContainer.querySelector('iframe[src]');
+          if (iframe && /^https:\/\//.test(iframe.src)) {
+            var iframeUrl = new URL(iframe.src);
+            if (iframeUrl.searchParams.get('duration') !== String(durationMinutes)) {
               iframeUrl.searchParams.set('duration', String(durationMinutes));
               iframe.src = iframeUrl.toString();
-              window.clearInterval(durationTimer);
-            } catch (durationError) {}
+            }
+            window.clearInterval(durationTimer);
+          } else if (!embedContainer.isConnected || ++attempts >= 40) {
+            window.clearInterval(durationTimer);
           }
-          if (attempts >= 40) window.clearInterval(durationTimer);
         }, 50);
       }
+    } else if (requiresPrefill) {
+      showError();
     } else {
-      var p = new URLSearchParams();
+      var p = new URLSearchParams(url.includes('?') ? new URL(url).search : '');
       if (prefill.name)  p.set('name', prefill.name);
       if (prefill.email) p.set('email', prefill.email);
-      window.open(url + '?' + p.toString(), '_blank');
+      bookingUrl.search = p;
+      window.open(bookingUrl.toString(), '_blank');
       document.getElementById('zeegModal').remove();
     }
   } catch(e) {
-    window.open(url, '_blank');
+    if (requiresPrefill) showError();
+    else window.open(url, '_blank');
   }
 }
 
