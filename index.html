@@ -1482,7 +1482,7 @@ footer{background:var(--brown-dark);padding:56px 0 0}
             </div>
             <div class="prepay-amount-wrap">
               <div class="prepay-amount-big" id="prepayAmountFlow">-- €</div>
-              <div class="prepay-amount-label">Anzahlung (50 %)</div>
+              <div class="prepay-amount-label" id="prepayLabelFlow">Anzahlung (50 %)</div>
             </div>
             <div class="stripe-payment-box">
               <div class="stripe-payment-label">Bequem und sicher bezahlen mit</div>
@@ -2178,7 +2178,7 @@ function renderExtraDogs() {
           '<option value="">Bitte wählen</option><option value="s">S – bis 40 cm</option><option value="m">M – bis 50 cm</option><option value="l">L – bis 60 cm</option><option value="xl">XL – bis 80 cm</option>' +
         '</select><div class="extra-dog-size-note" id="fv-size-note-' + index + '">Wird bei bekannter Rasse automatisch gesetzt.</div></div>' +
       '</div>' +
-      (flowCustomerType === 'existing' ? mattingField('-' + index) : '') +
+      mattingField('-' + index) +
       '<div class="ff"><label>Referenzbild (optional)</label><input type="file" id="fv-reference-image-' + index + '" accept="image/*" onchange="handleExtraDogImage(' + index + ',this)"><div class="extra-dog-image-name" id="fv-image-name-' + index + '"></div></div>' +
       '<div class="ff"><label>Anmerkungen zu Hund ' + index + ' (optional)</label><textarea id="fv-notes-' + index + '" style="min-height:54px;resize:vertical" placeholder="Besonderheiten, Allergien …">' + escapeFlowHtml(saved.notes) + '</textarea></div>' +
     '</div>';
@@ -2187,7 +2187,7 @@ function renderExtraDogs() {
   for (var restoreIndex = 2; flowAnimalType === 'dog' && restoreIndex <= flowDogCount; restoreIndex++) {
     if (previous[restoreIndex] && previous[restoreIndex].service) document.getElementById('fv-leistung-' + restoreIndex).value = previous[restoreIndex].service;
     if (previous[restoreIndex] && previous[restoreIndex].size) document.getElementById('fv-size-' + restoreIndex).value = previous[restoreIndex].size;
-    if (flowCustomerType === 'existing' && previous[restoreIndex]) {
+    if (previous[restoreIndex]) {
       document.getElementById('fv-matting-' + restoreIndex).value = previous[restoreIndex].matting;
     }
     updateExtraDogSize(restoreIndex);
@@ -2261,7 +2261,7 @@ function collectFlowPets() {
       breed:((document.getElementById('fv-rasse' + suffix)||{}).value||'').trim(),
       size:flowAnimalType === 'cat' ? '' : (index === 1 ? flowSize : ((document.getElementById('fv-size-' + index)||{}).value||'')),
       service:flowAnimalType === 'cat' ? 'Katzenpflege' : ((document.getElementById('fv-leistung' + suffix)||{}).value||''),
-      matting:flowAnimalType === 'dog' && flowCustomerType === 'existing'
+      matting:flowAnimalType === 'dog'
         ? ((document.getElementById('fv-matting' + suffix)||{}).value||'') : '',
       notes:((document.getElementById('fv-notes' + suffix)||{}).value||'').trim(),
       imageRequestId:index === 1 ? referenceImageRequestId : (extraDogImageRequestIds[index]||'')
@@ -2407,7 +2407,7 @@ function flowSelectAnimal(type) {
 function refreshMattingField() {
   var mattingSection = document.getElementById('dogMattingSection');
   if (mattingSection) {
-    var showMatting = flowAnimalType === 'dog' && flowCustomerType === 'existing';
+    var showMatting = flowAnimalType === 'dog' && Boolean(flowCustomerType);
     mattingSection.hidden = !showMatting;
     if (showMatting && !mattingSection.firstElementChild) mattingSection.innerHTML = mattingField('');
     if (!showMatting) mattingSection.replaceChildren();
@@ -2601,7 +2601,7 @@ function validateFlowPets() {
       alert('Der Formschnitt ist für die Rasse von ' + label + ' nicht als Online-Leistung hinterlegt. Bitte wähle eine andere Leistung.');
       return false;
     }
-    if (flowAnimalType === 'dog' && flowCustomerType === 'existing' && !getMatting(pet.matting)) {
+    if (flowAnimalType === 'dog' && !getMatting(pet.matting)) {
       var field = document.getElementById('fv-matting' + (index ? '-' + (index + 1) : ''));
       if (field) field.reportValidity();
       return false;
@@ -2882,6 +2882,9 @@ function buildSummary() {
     pc.classList.add('show');
     var prepay = totals.price * 0.5;
     document.getElementById('prepayAmountFlow').textContent = formatPrice(prepay) + ' €';
+    document.getElementById('prepayLabelFlow').textContent = priceRange
+      ? 'Anzahlung (50 % des unteren Preiswerts)'
+      : 'Anzahlung (50 %)';
   } else {
     pc.classList.remove('show');
   }
