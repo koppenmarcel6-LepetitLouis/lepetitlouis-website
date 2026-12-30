@@ -16,7 +16,7 @@ function services(env,send=fetch){
   const delay=220-(Date.now()-lastRequest);if(delay>0)await new Promise(r=>setTimeout(r,delay));lastRequest=Date.now();
   ensure((!id&&fields)||rec(id));
   const result=await send(db+(id?'/'+id:''),{method:!id?'POST':fields?'PATCH':'GET',
-   headers:{Authorization:'Bearer '+env.AIRTABLE_TEST_TOKEN,'Content-Type':'application/json'},
+   headers:{Authorization:'Bearer '+env.AIRTABLE_TEST_TOKEN.trim(),'Content-Type':'application/json'},
    body:fields?JSON.stringify({fields}):undefined,redirect:'error',signal:AbortSignal.timeout(9000)});
   ensure(result.ok,'Testtabelle nicht erreichbar. Berechtigungen und Felder prüfen.');
   const row=await result.json();ensure(rec(row.id)&&(!id||row.id===id));return {...row.fields,id:row.id}
@@ -146,7 +146,7 @@ async function run(b,{air,stripe,origin,secret},now=Date.now()){
 }
 async function handler(req,res){
  const e=process.env;res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Robots-Tag','noindex');
- if(req.method!=='POST'||e.VERCEL_ENV!=='preview'||e.VERCEL_GIT_COMMIT_REF!=='kartentest'||!/^sk_test_/.test(e.STRIPE_TEST_KEY)||!e.AIRTABLE_TEST_TOKEN||!e.VERCEL_URL||!(e.CHECKOUT_TEST_SECRET?.length>=32)||!same(req.headers['x-checkout-key'],e.CHECKOUT_TEST_SECRET))return res.status(403).json({message:'Testzugang nicht eingerichtet oder Code ungültig.'});
+ if(req.method!=='POST'||e.VERCEL_ENV!=='preview'||e.VERCEL_GIT_COMMIT_REF!=='kartentest'||!/^sk_test_/.test(e.STRIPE_TEST_KEY)||!/^pat[!-~]+$/.test((e.AIRTABLE_TEST_TOKEN||'').trim())||!e.VERCEL_URL||!(e.CHECKOUT_TEST_SECRET?.length>=32)||!same(req.headers['x-checkout-key'],e.CHECKOUT_TEST_SECRET))return res.status(403).json({message:'Testzugang nicht eingerichtet oder Code ungültig.'});
  try{return res.status(200).json(await run(req.body,services(e)))}
  catch(err){return res.status(409).json({message:err?.safe?err.message:'Status unklar. Bitte Stripe und Testtabelle prüfen, bevor ihr fortfahrt.'})}
 }
