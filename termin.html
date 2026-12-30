@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<head><script>if(location.hash==='#booking')location.replace('index.html#termin')</script><script>(function(){
+<head><script>location.replace('index.html'+(location.hash==='#services'?'#leistungen':'#termin'))</script><script>(function(){
 const end=Date.parse("2027-01-01T00:00:00+01:00");
 function check(e){
  if(Date.now()<end)return;

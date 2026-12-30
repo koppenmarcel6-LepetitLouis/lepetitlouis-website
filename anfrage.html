@@ -649,6 +649,30 @@ input,select,textarea{font-size:16px!important;min-width:0;color:#342013;backgro
 .ff,.kn-wrap,.flow-panel,.booking-flow{min-width:0;overflow-wrap:anywhere}
 .kn-prefix{flex-shrink:0}.kn-input{width:100%;min-width:0}body:has(#zeegModal) .booking-flow{display:none!important}#zeegModal{padding:0!important;position:relative!important;height:100dvh;overflow:hidden}#zeegModal>div{height:100%!important}#zeeg-embed-container{min-width:0!important}
 @media(max-width:370px){.flow-panel div[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}}
+html,body{background:#fffcf8!important;--brown:#422b1f;--brown-dark:#342014;--text:#352316;--text-light:#765d4a;--beige-light:#f5eee5;--border:#e1d3c5;--sans:'Jost',sans-serif;--serif:'Playfair Display',Georgia,serif;font-family:var(--sans);color:var(--text);-webkit-font-smoothing:antialiased}
+.booking-flow{background:transparent}
+.flow-panel::before{font:500 11px/1.5 var(--sans);letter-spacing:.16em;margin:15px 0;color:#866449}
+#flowStep1>p{font-size:clamp(23px,6vw,29px)!important;margin:0 0 20px!important}
+.type-card-v2{position:relative;background:#fffdfb;padding:15px 38px 15px 17px!important;border-radius:18px!important;cursor:pointer;transition:background .2s,border-color .2s}
+.type-card-v2:after{content:'';position:absolute;right:15px;top:calc(50% - 9px);width:16px;height:16px;border:1px solid #cbb49e;border-radius:50%}
+.type-card-v2.selected:after{background:#563924;box-shadow:inset 0 0 0 4px #fff;border-color:#563924}
+.tcv2-label{font:500 17px/1.35 var(--sans)!important;color:var(--text)}
+.tcv2-desc{font:400 14px/1.4 var(--sans)!important;color:#765d4a}
+.type-card-v2.selected,.animal-tab.selected,.size-btn-v2.selected{background:#f5ede3;border-color:#997454}
+.ff label,.kn-label,.dog-count-wrap label{font:500 13px/1.45 var(--sans)!important;letter-spacing:.03em!important;text-transform:none!important;color:#684933!important}
+.ff input:not([type=file]),.ff select,.ff textarea,.kn-wrap{border:1px solid #dfcfbe!important;border-radius:14px!important;padding:12px!important;background:#fff!important;font:400 16px/1.35 var(--sans)!important;color:var(--text)!important}
+.ff input:focus,.ff textarea:focus,.ff select:focus,.kn-wrap:focus-within,[role=button]:focus-visible{outline:2px solid #976942;outline-offset:1px}
+.kn-wrap{padding:3px 7px!important}.kn-inline,.step3-summary,.prepay-card{background:#f5eee5!important;border:0!important;border-radius:18px!important;box-shadow:none!important;padding:16px!important}
+.animal-tab,.size-btn-v2,.dog-count-btn{font-family:var(--sans);font-size:14px;border-width:1px;border-radius:15px}
+.flow-next-btn,.zeeg-open-btn{background:#382317!important;letter-spacing:.09em!important;line-height:1.45!important;font-weight:500!important;padding:16px 14px!important}
+.flow-back{color:#63432c;padding:12px 0;font:400 15px var(--sans);text-decoration:underline;text-underline-offset:4px}
+.summary-row{align-items:flex-start;gap:12px;font-size:14px}.summary-row span:last-child{text-align:right;max-width:67%}
+.prepay-title,.prepay-amount-big{font-family:var(--serif)!important;color:var(--text)!important}.prepay-amount-wrap{background:#fffaf4!important;border-radius:14px!important}
+#zeegModal{background:#fffcf8!important}#zeegModal>div{border-radius:16px!important;background:#fffcf8!important}
+#zeegModal>div>div:first-child{padding:12px 14px!important;background:#f4eadf!important;border-color:#e3d2c0!important}
+#zeegModal>div>div:first-child span{font:400 22px/1.3 var(--serif)!important;color:#392315!important}
+#zeegModal button{width:40px;height:40px;border-radius:50%;background:#fffcf8!important;color:#573822!important}
+@media(max-width:360px){.summary-row{flex-wrap:wrap}.size-grid-v2{grid-template-columns:repeat(2,minmax(0,1fr))!important}.dog-count-options{grid-template-columns:repeat(3,minmax(0,1fr))}.dog-count-btn{font-size:13px;padding:8px 2px}}
 </style></head><body><div class="booking-flow">
 
         <!-- STEP INDICATOR -->
@@ -678,10 +702,10 @@ input,select,textarea{font-size:16px!important;min-width:0;color:#342013;backgro
               <span class="tcv2-label">Ja, ich war schon da</span>
               <span class="tcv2-desc">Mit Kundencode, ohne Anzahlung</span>
             </div>
-            <div class="type-card-v2 disabled" id="cardNew" aria-disabled="true">
+            <div class="type-card-v2" id="cardNew" role="button" tabindex="0" aria-pressed="false" onclick="flowSelectType('new')">
               <span class="tcv2-icon">👋</span>
               <span class="tcv2-label">Nein, ich bin neu</span>
-              <span class="tcv2-desc">Ab 2027 wieder möglich</span>
+              <span class="tcv2-desc">Ohne Kundencode · 50 % Anzahlung</span>
             </div>
           </div>
           <!-- Kundennummer -->
@@ -695,7 +719,7 @@ input,select,textarea{font-size:16px!important;min-width:0;color:#342013;backgro
             </div>
             <div class="kn-status" role="status" id="knStatusFlow"></div>
             <div class="kn-hint">Nummer nach erstem Besuch per WhatsApp erhalten.<br>
-              <span class="kn-closed">Ohne Kundennummer ist derzeit keine Online-Buchung möglich.</span>
+              <span class="kn-closed">Code vergessen? Schreib Anni bitte per WhatsApp.</span>
             </div>
           </div>
           <button class="flow-next-btn" id="step1Next" disabled onclick="flowGoStep(2)" style="margin-top:16px">
@@ -709,9 +733,9 @@ input,select,textarea{font-size:16px!important;min-width:0;color:#342013;backgro
             <div class="dog-form">
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
                 <div class="ff"><label>Vorname & Nachname</label><input type="text" id="fv-name" placeholder="Maria Schmidt"></div>
-                <div class="ff"><label>WhatsApp / Telefon</label><input type="tel" id="fv-tel" placeholder="0176 61901199" style="border-radius:6px 6px 0 0"><div style="font-size:10px;color:var(--text-light);background:#f5f5f5;border:1px solid var(--border);border-top:none;border-radius:0 0 6px 6px;padding:4px 10px">Format: 0176 61901199 oder +49 176 61901199</div></div>
+                <div class="ff"><label>WhatsApp / Telefon</label><input type="tel" id="fv-tel" autocomplete="tel" placeholder="0176 61901199" style="border-radius:6px 6px 0 0"><div style="font-size:10px;color:var(--text-light);background:#f5f5f5;border:1px solid var(--border);border-top:none;border-radius:0 0 6px 6px;padding:4px 10px">Format: 0176 61901199 oder +49 176 61901199</div></div>
               </div>
-              <div class="ff"><label>E-Mail-Adresse</label><input type="email" id="fv-email" placeholder="maria@beispiel.de"></div>
+              <div class="ff"><label>E-Mail-Adresse</label><input type="email" id="fv-email" autocomplete="email" placeholder="maria@beispiel.de"></div>
                <div class="ff">
                  <label>Tierart</label>
                 <div class="animal-tabs">
@@ -816,29 +840,21 @@ input,select,textarea{font-size:16px!important;min-width:0;color:#342013;backgro
           <div class="prepay-card" id="prepayCard">
             <div class="prepay-head">
               <div>
-                <div class="prepay-kicker">Sichere Anzahlung</div>
+                <div class="prepay-kicker">Dein erster Besuch</div>
                 <div class="prepay-title">Nach Terminbestätigung bezahlen</div>
               </div>
-              <div class="stripe-badge" aria-label="Zahlung über Stripe">stripe</div>
+              
             </div>
             <div style="font-size:12px;color:var(--text-light);line-height:1.5;margin-bottom:10px">
-              Zuerst freien Termin wählen. Sobald Anni den Termin bestätigt hat, erhältst du deinen persönlichen Zahlungslink per E-Mail.
+              Wähle zuerst deinen Wunschtermin. Anni prüft die Anfrage persönlich. Den Zahlungslink erhältst du nach der Bestätigung.
             </div>
             <div class="prepay-amount-wrap">
               <div class="prepay-amount-big" id="prepayAmountFlow">-- €</div>
               <div class="prepay-amount-label" id="prepayLabelFlow">Anzahlung (50 %)</div>
             </div>
-            <div class="stripe-payment-box">
-              <div class="stripe-payment-label">Bequem und sicher bezahlen mit</div>
-              <div class="stripe-methods" aria-label="Verfügbare Zahlungsarten">
-                <div class="stripe-method"><span class="stripe-card-icon" aria-hidden="true"></span><span>Kredit- &amp;<br>Debitkarte</span></div>
-                <div class="stripe-method"><span style="font-size:17px" aria-hidden="true">●</span><span>Apple Pay</span></div>
-                <div class="stripe-method"><span style="font-weight:800;color:#4285F4" aria-hidden="true">G</span><span>Google Pay</span></div>
-              </div>
-            </div>
             <div class="stripe-secure">
               <span class="stripe-secure-icon" aria-hidden="true">✓</span>
-              <span>Sicher verarbeitet durch Stripe. Bestandskunden benötigen keine Anzahlung. Der Restbetrag kann im Salon bar bezahlt werden.</span>
+              <span>Die Anzahlung wird beim Termin angerechnet. Jetzt wird nichts abgebucht.</span>
             </div>
           </div>
 
@@ -855,7 +871,81 @@ input,select,textarea{font-size:16px!important;min-width:0;color:#342013;backgro
       </div><script>
 var customerCodePattern = /^[A-ZÄÖÜ]{2}[0-9]{1,3}[A-ZÄÖÜ]$/;
 var flowCustomerType = null;
-var newCustomerBookingEnabled = false;
+var newCustomerBookingEnabled = true;
+const yearStart=Date.parse('2027-01-01T00:00:00+01:00'),january=Date.now()>=yearStart;
+const PRICES={bp:{S:50,M:95,L:125,XL:155},bs:{S:90,M:125,L:155,XL:185},cf:{S:50,M:90,L:125,XL:155}};
+const RACES={
+"Aussie-Bernedoodle":{"bp":["M",90,90],"bs":["M",125,150]},
+"Aussiedoodle":{"bp":["M",90,90],"bs":["M",125,150]},
+"Australian Shepherd":{"bp":["M",null,90],"cf":["M",125,180]},
+"Bearded Collie":{"bp":["L",null,180],"bs":["L",null,180],"cf":["L",null,180]},
+"Bernedoodle":{"bp":["M",95,150],"bs":["M",125,150]},
+"Berner Sennenhund":{"bp":["XL",155,210],"cf":["XL",160,210]},
+"Bolonka":{"bp":["S",65,60],"bs":["S",90,120]},
+"Border Collie":{"bp":["M",null,90],"cf":["M",125,120]},
+"Cairn Terrier":{"bp":["M",null,150],"bs":["M",null,150],"cf":["M",null,150]},
+"Cavalier King Charles":{"bp":["M",null,90],"cf":["M",null,150]},
+"Cavapoo":{"bp":["S",65,60],"bs":["S",90,120]},
+"Chihuahua":{"bp":["S",45,60],"cf":["S",50,60]},
+"Cockapoo":{"bp":["M",60,60],"bs":["M",90,120]},
+"Cocker Spaniel":{"bp":["S",65,120],"cf":["M",90,150]},
+"Doodle (groß)":{"bs":["L",null,180]},
+"Doodle (klein)":{"bp":["M",null,150],"bs":["M",null,150]},
+"Golden Retriever":{"bp":["L",90,120],"cf":["L",125,150]},
+"Goldendoodle":{"bp":["M",90,90],"bs":["M",125,150]},
+"Havaneser":{"bp":["S",65,60],"bs":["S",90,120]},
+"Havapoo":{"bp":["S",65,60],"bs":["S",90,120]},
+"Irischer Wolfshund":{"bs":["XL",185,210]},
+"Jack Russell":{"bp":["S",50,120]},
+"Japan-Spitz":{"cf":["S",50,120]},
+"Labradoodle":{"bp":["M",90,90],"bs":["M",125,150]},
+"Landseer":{"bp":["XL",null,210],"bs":["XL",null,210],"cf":["XL",null,210]},
+"Leonberger":{"bp":["XL",null,120],"cf":["XL",160,180]},
+"Malteser":{"bp":["S",65,60],"bs":["S",90,120]},
+"Maltipoo":{"bp":["S",65,60],"bs":["S",90,120]},
+"Mittelspitz":{"cf":["S",null,120]},
+"Mops":{"bp":["S",50,60]},
+"Neufundländer":{"bp":["XL",150,150],"bs":["XL",185,210],"cf":["XL",155,150]},
+"Norfolk Terrier":{"bp":["M",90,90],"bs":["M",125,150],"cf":["M",90,120]},
+"Norwich Terrier":{"bp":["M",90,90],"bs":["M",125,150],"cf":["M",90,120]},
+"Parson Terrier":{"bp":["S",null,120],"cf":["S",null,120]},
+"Pomapoo":{"bp":["S",null,120],"bs":["S",null,120]},
+"Pomeranian":{"bp":["S",65,60],"bs":["S",95,120],"cf":["S",95,120]},
+"Rauhaardackel":{"bp":["S",50,60]},
+"Samojede":{"bp":["L",130,150],"cf":["XL",180,210]},
+"Schnoodle":{"bp":["M",90,90],"bs":["M",125,150]},
+"Sheltie":{"cf":["S",null,120]},
+"Shih Tzu":{"bp":["S",65,60],"bs":["S",90,120]},
+"Shih-Poo":{"bp":["S",65,60],"bs":["S",90,120]},
+"Tollerdoodle":{"bp":["S",65,60],"bs":["S",90,120]},
+"West Highland White Terrier":{"bp":["S",65,60],"bs":["S",90,120],"cf":["S",90,120]},
+"Yorkshire Terrier":{"bp":["S",45,60],"cf":["S",70,120]},
+"Zwergpudel":{"bp":["S",65,60],"bs":["S",90,120]},
+"Zwergspitz":{"bp":["S",65,60],"cf":["S",95,120]},
+"Königspudel":{"bs":["L",150,180]}
+};
+const MATS=[['Keine Verfilzung',0,0],['Leichte Verfilzung',10,15],['Mittlere Verfilzung',25,30],['Starke Verfilzung',30,60]];
+function quote({pet='dog',breed='',pkg,size,mat=0,thalasso=false,teeth=false}){
+ if(pet==='cat'||pet==='puppy')return {price:pet==='cat'?50:35,minutes:pet==='cat'?60:35,fixed:true};
+ if(pet!=='dog'||!Object.hasOwn(PRICES,pkg)||!Number.isInteger(mat)||!MATS[mat]||typeof thalasso!=='boolean'||typeof teeth!=='boolean')throw Error('Auswahl ungültig');
+ const name=Object.keys(RACES).find(n=>n.toLowerCase()===breed.trim().toLowerCase());
+ const row=name&&RACES[name][pkg];
+ if(name&&!row)throw Error('Paket für diese Rasse nicht verfügbar');
+ const s=row?.[0]??size;
+ if(!Object.hasOwn(PRICES[pkg],s))throw Error('Größe fehlt');
+ const base=row?.[1]??PRICES[pkg][s],duration=row?.[2]??(pkg==='bp'?{S:60,M:90,L:120,XL:150}:{S:120,M:150,L:180,XL:210})[s];
+ return {size:s,base,duration,price:base+MATS[mat][1]+25*thalasso+20*teeth,minutes:duration+MATS[mat][2]+20*thalasso+20*teeth,fixed:name==='Pomeranian'&&pkg==='cf'&&mat!==3&&!thalasso,variable:mat===3?30:0};
+}
+
+
+function pkgKey(service){return service==='Baden & Pflege'?'bp':service==='Baden & Schnitt'?'bs':service==='Baden, Pflege, Carding & Formschnitt'?'cf':''}
+function tariffBreed(breed){return Object.keys(RACES).find(n=>n.toLowerCase()===String(breed||'').trim().toLowerCase())}
+function tariff(p){
+ if(p.service==='Katzenpflege'||p.service==='Welpeneingewöhnung')return quote({pet:p.service==='Katzenpflege'?'cat':'puppy'});
+ if(!p.size||!pkgKey(p.service))return null;
+ try{return quote({breed:p.breed||'',size:p.size.toUpperCase(),pkg:pkgKey(p.service)})}catch{return null}
+}
+
 var flowAnimalType = 'dog';
 var flowSize = null;
 var flowPayMethod = 'stripe';
@@ -905,6 +995,7 @@ function normalizeBreedText(value) {
 }
 
 function detectSuggestedSizeForBreed(value, service) {
+  if(january)return RACES[tariffBreed(value)]?.[pkgKey(service)]?.[0]?.toLowerCase()||'';
   var breed = normalizeBreedText(value);
   if (!breed) return '';
 
@@ -929,6 +1020,7 @@ function detectSuggestedSizeForBreed(value, service) {
 }
 
 function isFormschnittBreedAllowed(value, size) {
+ if(january)return !!RACES[tariffBreed(value)]?.cf||!tariffBreed(value);
   var breed = normalizeBreedText(value);
   if (!breed || !size || !formschnittBreedsBySize[size]) return false;
   return formschnittBreedsBySize[size].some(function(knownBreed) {
@@ -1006,6 +1098,12 @@ var mattingOptions = {
   severe: {label:'Starke Verfilzung', hint:'+20–50 € · +60 Min.', min:20, max:50, minutes:60}
 };
 
+if(january)mattingOptions={
+ none:{label:'Keine Verfilzung',hint:'inklusive',min:0,max:0,minutes:0},
+ light:{label:'Leichte Verfilzung',hint:'+10 € · +15 Min.',min:10,max:10,minutes:15},
+ medium:{label:'Mittlere Verfilzung',hint:'+25 € · +30 Min.',min:25,max:25,minutes:30},
+ severe:{label:'Starke Verfilzung',hint:'+30–60 € · +60 Min.',min:30,max:60,minutes:60}
+};
 function getMatting(value) {
   return Object.prototype.hasOwnProperty.call(mattingOptions, value) ? mattingOptions[value] : null;
 }
@@ -1146,14 +1244,14 @@ function isPomeranianFixedPrice(breed, size, service) {
     ['Baden & Pflege', 'Baden & Schnitt', 'Baden, Pflege, Carding & Formschnitt'].indexOf(service) !== -1;
 }
 
-function getPetPrice(pet) {
+function getPetPrice(pet) {if(january)return tariff(pet)?.price??null;
   if (pet && pet.service === 'Katzenpflege') return 50;
   if (!pet || !pet.size || !pet.service) return null;
   if (isPomeranianFixedPrice(pet.breed, pet.size, pet.service)) return 85;
   return servicePrices[pet.service] ? servicePrices[pet.service][pet.size] : null;
 }
 
-function getPetDuration(pet) {
+function getPetDuration(pet) {if(january)return tariff(pet)?.minutes??0;
   if (!pet) return 0;
   if (pet.service === 'Katzenpflege') return 60;
   if (pet.service === 'Welpeneingewöhnung') return 60;
@@ -1180,6 +1278,11 @@ function collectFlowPets() {
     pet.price = basePrice == null ? null : basePrice + matting.min;
     pet.maxPrice = basePrice == null ? null : basePrice + matting.max;
     pet.durationMinutes = getPetDuration(pet) + matting.minutes;
+    if(january&&flowAnimalType==='dog'&&pet.service!=='Welpeneingewöhnung'&&basePrice!=null){
+      const picks=window.frameElement.pets[index-1],cost=(picks?.thalasso?25:0)+(picks?.teeth?20:0);
+      pet.price+=cost;pet.maxPrice+=cost;pet.durationMinutes+=(picks?.thalasso?20:0)+(picks?.teeth?20:0);
+      if(cost)pet.extras=[picks.thalasso?'Thalasso':'',picks.teeth?'Zahnpflege':''].filter(Boolean).join(', ');
+    }
     pets.push(pet);
   }
   return pets;
@@ -1328,6 +1431,7 @@ function getFlowPrice(size) {
   var service = document.getElementById('fv-leistung');
   var serviceName = service ? service.value : '';
   var breedInput = document.getElementById('fv-rasse');
+  if(january)return getPetPrice({breed:breedInput?.value||'',size,service:serviceName});
   if (isPomeranianFixedPrice(breedInput ? breedInput.value : '', size, serviceName)) return 85;
   return servicePrices[serviceName] ? servicePrices[serviceName][size] : null;
 }
@@ -1500,6 +1604,7 @@ function validateFlowPets() {
   for (var index = 0; index < pets.length; index++) {
     var pet = pets[index];
     var label = flowAnimalType === 'cat' ? 'Katze ' + (index + 1) : 'Hund ' + (index + 1);
+    if(january&&pet.service&&pet.size&&!tariff(pet)){alert('Bitte wähle ein passendes Pflegepaket für diese Rasse.');return false}
     if (!pet.name) { alert('Bitte den Namen für ' + label + ' eingeben.'); return false; }
     if (flowAnimalType === 'dog' && !pet.breed) { alert('Bitte die Rasse für ' + label + ' eingeben.'); return false; }
     if (flowAnimalType === 'dog' && !pet.size) { alert('Bitte die Größenklasse für ' + label + ' auswählen.'); return false; }
@@ -1534,6 +1639,8 @@ async function flowGoStep(n) {
     var name = document.getElementById('fv-name');
     var tel = document.getElementById('fv-tel');
     var service = document.getElementById('fv-leistung');
+    const mail=by('fv-email');
+    if(flowCustomerType==='new'&&(!mail.value.trim()||!mail.checkValidity())){mail.reportValidity();mail.focus();return}
     if (name && !name.value.trim()) { name.style.borderColor='#c0392b'; alert('Bitte Vorname eingeben.'); return; }
     if (tel && !tel.value.trim()) { tel.style.borderColor='#c0392b'; alert('Bitte WhatsApp-Nummer eingeben.'); return; }
     if (!validateFlowPets()) return;
@@ -1575,6 +1682,21 @@ async function flowGoStep(n) {
 }
 
 function flowSelectType(type) {
+ const change=flowCustomerType&&flowCustomerType!==type;
+ if(change){
+  flowKnLookupToken++;clearTimeout(flowKnLookupTimer);
+  flowKnValid=false;flowKnownCustomerData=null;seeded=false;
+  for(const id of ['fv-name','fv-tel','fv-email','fv-dogname','fv-rasse','fv-notes','knInputFlow','fv-reference-image'])if(by(id))by(id).value='';
+  by('knStatusFlow').textContent='';by('knInputFlow').classList.remove('invalid','valid');
+  referenceImageFile=null;referenceImageRequestId='';referenceImageUploaded=false;
+  extraDogImageFiles={};extraDogImageRequestIds={};extraDogImageUploaded={};
+  by('extraDogs').replaceChildren();flowSelectDogCount(1);by('step3Summary').replaceChildren();by('step1Next').disabled=true;
+ }
+ by('cardNew').setAttribute('aria-pressed',String(type==='new'));
+ by('cardExisting').setAttribute('aria-pressed',String(type==='existing'));
+ by('step1Next').disabled=type!=='new'&&!flowKnValid;
+ by('fv-email').required=type==='new';
+
   if (type === 'new' && !newCustomerBookingEnabled) return;
   var changed = flowCustomerType !== type;
   flowCustomerType = type;
@@ -1775,7 +1897,7 @@ function buildSummary() {
   html += '<div class="summary-row"><span>'+(pets.length === 1 ? 'Tier' : 'Tiere')+'</span><span>'+pets.length+' '+(flowAnimalType === 'cat' ? 'Katze' : (pets.length === 1 ? 'Hund' : 'Hunde'))+'</span></div>';
   pets.forEach(function(pet, index) {
     var matting = getMatting(pet.matting);
-    var details = [pet.name, pet.breed, pet.size ? sizeLabel[pet.size] : '', pet.service,
+    var details = [pet.name, pet.breed, pet.size ? sizeLabel[pet.size] : '', pet.service, pet.extras,
       matting ? matting.label : ''].filter(Boolean).map(escapeFlowHtml).join(' · ');
     html += '<div class="summary-row"><span>'+(flowAnimalType === 'cat' ? 'Katze' : 'Hund '+(index+1))+'</span><span>'+details+'</span></div>';
     if (pet.imageRequestId) html += '<div class="summary-row"><span>Referenzbild '+(index+1)+'</span><span>hochgeladen</span></div>';
@@ -1806,6 +1928,7 @@ function selectPayV2(method) {
 }
 
 function openZeegFinal() {
+  if(!by('cancelOK').checked||!(flowCustomerType==='new'||(flowCustomerType==='existing'&&flowKnValid)))return;
   if (!validateFlowPets()) return;
   if (flowAnimalType === 'cat' && (!referenceImageUploaded || petsHavePendingCatImages())) {
     alert('Die Referenzbilder aller Katzen müssen vor der Buchung vollständig hochgeladen sein.');
@@ -1827,7 +1950,7 @@ function openZeegFinal() {
     return;
   }
   var withMatting = pets.some(function(pet) { return getMatting(pet.matting) && pet.matting !== 'none'; });
-  var useFlexibleDuration = pets.length > 1 || withMatting;
+  var useFlexibleDuration = pets.length > 1 || withMatting || (january&&flowAnimalType==='dog'&&leistung!=='Welpeneingewöhnung'&&totals.durationMinutes!==dogDurations[firstPet.size]);
   var link;
   if (pets.length === 1 && leistung === 'Welpeneingewöhnung') link = zeegLinks.puppy;
   else if (useFlexibleDuration && totals.durationMinutes <= 240) link = zeegLinks.multiA;
@@ -1875,6 +1998,10 @@ function openZeegFinal() {
     infoText += ' | GesamtdauerMinuten: ' + totals.durationMinutes;
     if (imageIds) infoText += ' | Referenzbild-IDs: ' + imageIds;
   } else {
+    if(flowCustomerType==='new'||january){
+      infoText+=' | Gesamtpreis: '+totals.price.toFixed(2)+' | Anzahlung: '+(flowCustomerType==='new'?totals.price/2:0).toFixed(2)+' | GesamtdauerMinuten: '+totals.durationMinutes;
+      if(totals.maxPrice>totals.price)infoText+=' | Preisobergrenze: '+totals.maxPrice.toFixed(2);
+    }
     if (firstPet.imageRequestId) infoText += ' | Referenzbild-ID: ' + firstPet.imageRequestId;
     if (firstPet.notes) infoText += ' | ' + firstPet.notes;
   }
@@ -1950,11 +2077,11 @@ function showZeegModal(url, prefill, durationMinutes, requiresPrefill) {
 
   var title = document.createElement('span');
   title.style.cssText = 'font-family:Georgia,serif;font-size:16px;color:#3D1F0F';
-  title.textContent = 'Freien Termin wählen';
+  title.textContent = 'Dein Wunschtermin';
 
   var closeBtn = document.createElement('button');
   closeBtn.style.cssText = 'background:none;border:none;font-size:26px;cursor:pointer;color:#9A8070;line-height:1;padding:0 4px';
-  closeBtn.textContent = '×';
+  closeBtn.textContent = '×';closeBtn.setAttribute('aria-label','Kalender schließen');
   closeBtn.onclick = function() { modal.remove(); };
 
   header.appendChild(title);
@@ -2047,18 +2174,20 @@ function initZeegEmbed(url, prefill, durationMinutes, requiresPrefill) {
 
 
 const end=Date.parse('2027-01-01T00:00:00+01:00');
-function guard(e){if(Date.now()>=end||!window.frameElement){if(e){e.preventDefault();e.stopImmediatePropagation()}location.replace('index.html#leistungen')}}
+function guard(e){if(january!==(Date.now()>=end)||!window.frameElement){if(e){e.preventDefault();e.stopImmediatePropagation()}location.replace('index.html#leistungen')}}
 guard();for(const evt of ['click','submit','input'])document.addEventListener(evt,guard,true);
 const by=id=>document.getElementById(id);
+by('cardNew').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();by('cardNew').click()}};
 const card=by('cardExisting');by('knInputFlow').addEventListener('input',()=>{seeded=false});
 if(window.frameElement?.pets){
  const pets=window.frameElement.pets.map(p=>{
  const m=mattingOptions[p.mat]||mattingOptions.none,price=getPetPrice(p);
- return {...p,price:price+m.min,maxPrice:price+m.max,durationMinutes:getPetDuration(p)+m.minutes};
+ const extra=january?(p.teeth?20:0)+(p.thalasso?25:0):0;
+ return {...p,price:price+m.min+extra,maxPrice:price+m.max+extra,durationMinutes:getPetDuration(p)+m.minutes+(january?20*(Number(p.teeth)+Number(p.thalasso)):0)};
  });
  const totals=getMultiDogTotals(pets);
- const text='Anfrage bis 31.12. · '+(totals.maxPrice>totals.price?totals.price+'–'+totals.maxPrice:(pets[0].pet==='cat'?'':'ab ')+totals.price)+' € · ca. '+formatDurationMinutes(totals.durationMinutes);
- const extras=pets.some(p=>/Wunsch:/.test(p.notes));
+ const text=(january?'Deine Auswahl · ':'Anfrage bis 31.12. · ')+(totals.maxPrice>totals.price?totals.price+'–'+totals.maxPrice:(pets[0].pet==='cat'?'':'ab ')+totals.price)+' € · ca. '+formatDurationMinutes(totals.durationMinutes);
+ const extras=!january&&pets.some(p=>/Wunsch:/.test(p.notes));
  window.frameElement.recap(text+(extras?' · Extras als Wunsch vermerkt, Preis und Dauer nach Absprache.':'')+' · Bitte prüfe die Angaben.');
 }
 card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();card.click()}};
@@ -2083,7 +2212,7 @@ function useSelection(items){
 let seeded=false;
 const originalGo=flowGoStep;
 flowGoStep=async n=>{
- if(Date.now()>=end)return;
+ if(january!==(Date.now()>=end)){window.parent.location.reload();return}
  await originalGo(n);
  if(!by('flowStep'+n).classList.contains('active'))return;
  if(n===3){by('cancelOK').checked=false;by('zeegFinalBtn').disabled=true}if(n===2&&!seeded){useSelection(window.frameElement.pets);seeded=true}
