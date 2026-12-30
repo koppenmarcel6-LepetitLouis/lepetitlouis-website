@@ -1,20 +1,21 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="same-origin">
 <title>Salonbüro · Stripe-Sandbox</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;padding:24px 15px 120px;max-width:640px;font:16px/1.5 system-ui;color:#4b3023;background:#f8efe5}h1,h2{font:normal 32px Georgia;margin:8px 0}h2{font-size:24px}small{color:#78513f;letter-spacing:1px}section{border:1px solid #e6d6c6;background:#fffdfa;border-radius:20px;margin-top:18px;padding:20px}button,input,select{font:inherit;border:1px solid #dac5b6;padding:12px;border-radius:12px;width:100%;margin:5px 0}button{background:#734630;color:white;cursor:pointer}button:disabled{opacity:.55}label{display:block;margin:12px 0}input[type=checkbox]{width:19px;height:19px;vertical-align:middle;accent-color:#734630}output{position:fixed;bottom:0;left:0;right:0;background:#432b20;color:white;padding:15px;text-align:center}#summary{font-weight:bold}a{color:inherit}p{margin:10px 0}
-</style></head><body>
+[hidden]{display:none!important}.reset{background:transparent;color:#734630;border:0;text-decoration:underline;font-size:14px}#hint{font-weight:bold}#info{overflow-wrap:anywhere}</style></head><body>
 <small>LE PETIT LOUIS · NUR SANDBOX</small><h1>Karte und Ausfallgebühr</h1>
 <p>Nur fiktive Daten verwenden. Die Testuhr springt nach der Anzahlung zum Folgetermin. Es werden keine E-Mails verschickt.</p>
-<label>Interner Testcode<input id="key" type="password" autocomplete="off" placeholder="Kein Stripe-Schlüssel"></label>
-<section><h2>1 · Erster Besuch</h2>
+<section hidden id="resume"><h2>Dein Testvorgang</h2><p id="info"></p><p id="hint"></p><button id="restart" type="button" class="reset">Anderen Test starten</button></section>
+<label id="codeLabel">Interner Testcode<input id="key" type="password" autocomplete="off" placeholder="Kein Stripe-Schlüssel"></label>
+<section><div id="first"><h2>1 · Erster Besuch</h2>
 <p>Baden &amp; Schnitt · 120–150 €<br>Anzahlung heute <strong>60 €</strong></p>
 <label><input id="terms" type="checkbox"> Ich akzeptiere die Test-Stornobedingungen. Bei Nichterscheinen oder Absage unter 48 Stunden werden höchstens 50 % fällig. Bereits geleistete Zahlungen werden berücksichtigt. Ein geringerer oder fehlender Schaden kann nachgewiesen werden.</label>
 <label><input id="agreement" type="checkbox"> Ich erlaube Le petit Louis, die Karte bei Stripe zu speichern und bei künftigen Terminen für jeden geprüften Ausfall einmalig nach Nichterscheinen oder einer Absage unter 48 Stunden mit bis zu 50 % des vereinbarten Behandlungspreises zu belasten. Ich kann diese Erlaubnis für die Zukunft beim Salon widerrufen.</label>
-<button data-act="start">Neuen Testkunden anlegen</button>
+<button data-act="start">Neuen Testkunden anlegen</button></div>
 <button data-act="checkout">60 € in der Sandbox anzahlen</button>
 <button data-act="sync">Anzahlung und Karte prüfen</button>
 </section>
-<section><h2>2 · Folgetermin</h2>
+<section id="second"><h2>2 · Folgetermin</h2>
 <p>Bestandskunde · 90 € · keine neue Anzahlung</p>
 <label><input type="checkbox" id="attended"> Erstbesuch hat im Test stattgefunden</label>
 <label><input type="checkbox" id="again"> Stornobedingungen erneut bestätigt</label>
@@ -22,38 +23,67 @@
 <label>Geprüfte Ausfallgebühr in €<input inputmode="decimal" id="fee" value="45"></label>
 <label>Bereits für diesen Termin bezahlt in €<input inputmode="decimal" id="paid" value="0"></label>
 <button data-act="follow">Folgetermin im Test anlegen</button></section>
-<section><h2>3 · Manuelle Freigabe</h2><button data-act="review">Ausfall und Zahlungsstatus prüfen</button>
+<section id="third"><h2>3 · Manuelle Freigabe</h2><button data-act="review">Ausfall und Zahlungsstatus prüfen</button>
 <p id="summary"></p><div hidden id="approval"><label><input id="approve" type="checkbox"> Ausfall, Nachweise, Anrechnung und Betrag geprüft. Einmaligen Testeinzug freigeben.</label>
 <button data-act="charge">Testeinzug bestätigen</button></div>
 </section>
-<section><h2>4 · Widerruf</h2><button data-act="revoke">Testkarte sperren und bei Stripe entfernen</button></section>
+<section id="fourth"><h2>4 · Widerruf</h2><button data-act="revoke">Testkarte sperren und bei Stripe entfernen</button></section>
 <output aria-live="polite" id="msg">Bitte Testcode eingeben.</output>
 <script>
-const el=id=>document.getElementById(id),buttons=[...document.querySelectorAll('button')];
-let [id,follow]=location.hash.slice(1).split('/'),proof={};
+const el=id=>document.getElementById(id),buttons=[...document.querySelectorAll('[data-act]')];
+let saved='';
+try{saved=sessionStorage.getItem('card-flow')||''}catch{}
+const valid=x=>/^rec[a-zA-Z0-9]{14}$/.test(x);
+let [id,follow]=(location.hash.slice(1)||saved).split('/'),proof={},phase='resume';
+if(!valid(id))id='';if(!id||!valid(follow))follow='';
+function render(){
+ el('resume').hidden=!id;el('first').hidden=!!id;
+ el('info').textContent='Testkunde · '+id.slice(-6)+(follow?' · Folgetermin '+follow.slice(-6):'');
+ el('hint').textContent=phase==='paid'?'Anzahlung und Karte bestätigt. Weiter zum Folgetermin.':phase==='open'?'Anzahlung offen.':'Vorgang wiedergefunden. Bitte zuerst die Anzahlung prüfen. Kein neuer Testkunde nötig.';
+ document.querySelector('[data-act=checkout]').hidden=!id||phase!=='open';
+ document.querySelector('[data-act=sync]').hidden=!id;
+ for(const n of ['second','third','fourth'])el(n).hidden=phase!=='paid';
+ el('third').hidden=!follow||phase!=='paid';
+ if(id){
+  const ref=id+(follow?'/'+follow:'');
+  history.replaceState(null,'',location.pathname+'#'+ref);
+  try{sessionStorage.setItem('card-flow',ref)}catch{}
+ }
+}
+el('restart').onclick=()=>{if(confirm('Separaten Test beginnen? Der alte Test bleibt im System.')){try{sessionStorage.removeItem('card-flow')}catch{}location.replace(location.pathname+'?new=1')}};
+render();
 const money=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 function cents(k){let s=el(k).value.trim().replace(',','.');return /^\d{1,4}(\.\d{1,2})?$/.test(s)?Math.round(Number(s)*100):null}
 function reset(){proof={};el('approval').hidden=true;el('approve').checked=false;el('summary').textContent=''}
 document.addEventListener('input',e=>{if(e.target.id!=='approve')reset()});
-if(id)el('msg').textContent='Testcode erneut eingeben und Zahlungsstatus prüfen.';
+if(id)el('msg').textContent='Vorgang wiedergefunden. Bitte Anzahlung prüfen.';
 for(const btn of buttons)btn.onclick=async()=>{
  const action=btn.dataset.act;
- if(!el('key').value||/^(sk_|rk_|pat|whsec_)/.test(el('key').value)){el('msg').textContent='Nur den eigenen Testcode eingeben.';return}
+ if((action==='start'&&!el('key').value)||/^(sk_|rk_|pat|whsec_)/.test(el('key').value)){el('msg').textContent='Nur den eigenen Testcode eingeben.';return}
  if(action!=='start'&&!id){el('msg').textContent='Bitte zuerst einen Testkunden anlegen.';return}
  if(action==='revoke'&&!confirm('Testkarte wirklich entfernen?'))return;
  const body={action,id,follow,agreement:el('agreement').checked,terms:el(action==='follow'?'again':'terms').checked,attended:el('attended').checked,reason:el('reason').value,fee:cents('fee'),paid:cents('paid'),approve:el('approve').checked,...proof};
  reset();buttons.forEach(b=>b.disabled=true);el('msg').textContent='Prüfung läuft …';
  try{
- const res=await fetch('/api/kartentest',{method:'POST',headers:{'Content-Type':'application/json','x-checkout-key':el('key').value},body:JSON.stringify(body)});
+ const res=await fetch('/api/kartentest',{method:'POST',headers:{'Content-Type':'application/json','x-card-resume':'1','x-checkout-key':el('key').value},body:JSON.stringify(body)});
  const data=await res.json();el('msg').textContent=data.message;
- if(!res.ok)return;
+ if(!res.ok){if(res.status===403){el('codeLabel').hidden=false;el('key').focus()}return}
  if(action==='start'){id=data.id;follow='';el('terms').checked=el('agreement').checked=false}
  if(data.follow)follow=data.follow;
- history.replaceState(null,'','#'+id+(follow?'/'+follow:''));
+ if(action==='start'||data.open)phase='open';
+ if(data.paid)phase='paid';
+ if(action==='revoke')phase='revoked';
+ if(action==='sync'&&!data.open&&!data.paid)phase='resume';
+ if(action==='sync'||action==='start'||action==='checkout'){el('key').value='';el('codeLabel').hidden=true}
+ render();
+ if(phase==='revoked')el('hint').textContent='Testkarte entfernt.';
+ if(data.paid&&!follow)el('second').scrollIntoView({block:'start'});
  if(data.url&&new URL(data.url).origin==='https://checkout.stripe.com')location.assign(data.url);
  if(data.amount)el('summary').textContent=data.reason+' · '+money(data.fee)+' abzüglich '+money(data.paid)+' = '+money(data.amount)+' · '+follow;
  if(data.token){proof={time:data.time,token:data.token};el('approval').hidden=false;el('approval').scrollIntoView({block:'center'})}
  }catch{el('msg').textContent='Verbindung unterbrochen. Vor einem weiteren Versuch den Status prüfen.'}
  finally{buttons.forEach(b=>b.disabled=false)}
 };
+window.addEventListener('pageshow',e=>{if(e.persisted&&id){reset();document.querySelector('[data-act=sync]').click()}});
+if(id)document.querySelector('[data-act=sync]').click();
 </script></body></html>

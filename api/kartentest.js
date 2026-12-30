@@ -61,7 +61,7 @@ async function run(b,{air,stripe,origin,secret},now=Date.now()){
  }
  ensure(rec(id));const f=await air(id);verifyFirst(f);
  const session=f['Stripe Checkout Session ID'],customer=f['Stripe Customer ID'],pm=f['Stripe PaymentMethod ID'];
- const home=origin+'/kartentest.html#'+id;
+ const home=origin+'/kartentest.html?return=1#'+id;
  if(action==='checkout'){
   ensure(!f['Widerrufen am']&&!f['Stripe Payment Intent ID']&&now-Date.parse(f['Kartenvereinbarung bestätigt am'])<24*hour,'Der Testlink ist abgelaufen oder bereits bezahlt.');
   if(session)ensure(/^cs_test_\w+$/.test(session));
@@ -75,16 +75,17 @@ async function run(b,{air,stripe,origin,secret},now=Date.now()){
   if(!session)await air(id,{'Stripe Checkout Session ID':s.id});return {id,url:s.url,message:'Nur Stripe-Testdaten verwenden.'}
  }
  if(action==='sync'){
+  if(!session)return {id,open:true,message:'Noch kein Checkout. Du kannst die Testanzahlung öffnen.'};
   ensure(/^cs_test_\w+$/.test(session),'Bitte erst die Testanzahlung öffnen.');
   const s=await stripe('checkout/sessions/'+session+'?expand[]=payment_intent.payment_method');
   ensure(s.id===session&&s.mode==='payment'&&s.client_reference_id===id&&s.metadata.reference===f.Buchungsreferenz&&s.amount_total===6000&&s.currency==='eur');
-  if(s.payment_status!=='paid')return {id,message:'Anzahlung noch offen. Keine Karte freigegeben.'};
+  if(s.payment_status!=='paid')return {id,open:s.status==='open',message:'Anzahlung noch offen. Keine Karte freigegeben.'};
   const p=s.payment_intent,m=p?.payment_method;
   ensure(p?.livemode===false&&p.status==='succeeded'&&p.setup_future_usage==='off_session'&&p.amount_received===6000&&p.currency==='eur'&&p.metadata.first===id
     &&/^pi_\w+$/.test(p.id)&&m?.livemode===false&&m.type==='card'&&/^pm_\w+$/.test(m.id)&&/^cus_\w+$/.test(s.customer)&&s.customer===p.customer&&s.customer===m.customer);
   ensure(!f['Widerrufen am']&&(!customer||(customer===s.customer&&pm===m.id&&f['Stripe Payment Intent ID']===p.id)));
   if(!customer)await air(id,{'Stripe Customer ID':s.customer,'Stripe PaymentMethod ID':m.id,'Stripe Payment Intent ID':p.id,'Stripe Zahlungsstatus':'paid-test',Kartenstatus:'Hinterlegt'});
-  return {id,message:'Anzahlung bestätigt. Karte beim Stripe-Testkunden hinterlegt.'}
+  return {id,paid:true,message:'Anzahlung bestätigt. Karte beim Stripe-Testkunden hinterlegt.'}
  }
  ensure(customer&&pm&&((action==='revoke'&&f.Kartenstatus==='Widerrufen')||(f.Kartenstatus==='Hinterlegt'&&!f['Widerrufen am'])),'Keine aktive Testkarte. Bitte Zahlungsstatus prüfen.');
  if(action==='revoke'){
@@ -144,10 +145,32 @@ async function run(b,{air,stripe,origin,secret},now=Date.now()){
  const result=await stripe('payment_intents/'+p.id+'/confirm',{off_session:'true',payment_method:pm},'lpl-confirm-'+t.id);
  ensure(result.id===p.id);return finish(result)
 }
+function ticket(secret,id,expires){
+ return createHmac('sha256',secret).update('resume-v1:'+id+':'+expires).digest('hex')
+}
+function hasTicket(req,secret,id,now){
+ if(!rec(id)||req.headers['x-card-resume']!=='1')return false;
+ const cookie=(req.headers.cookie||'').split(/;\s*/).find(x=>x.startsWith('__Host-cardtest-'+id+'='));
+ if(!cookie)return false;
+ const [expires,signature]=cookie.slice(cookie.indexOf('=')+1).split('.');
+ return Number(expires)>now&&same(signature,ticket(secret,id,expires))
+}
 async function handler(req,res){
  const e=process.env;res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Robots-Tag','noindex');
- if(req.method!=='POST'||e.VERCEL_ENV!=='preview'||e.VERCEL_GIT_COMMIT_REF!=='kartentest'||!/^sk_test_/.test(e.STRIPE_TEST_KEY)||!/^pat[!-~]+$/.test((e.AIRTABLE_TEST_TOKEN||'').trim())||!e.VERCEL_URL||!(e.CHECKOUT_TEST_SECRET?.length>=32)||!same(req.headers['x-checkout-key'],e.CHECKOUT_TEST_SECRET))return res.status(403).json({message:'Testzugang nicht eingerichtet oder Code ungültig.'});
- try{return res.status(200).json(await run(req.body,services(e)))}
+ if(req.method!=='POST'||e.VERCEL_ENV!=='preview'||e.VERCEL_GIT_COMMIT_REF!=='kartentest'||!/^sk_test_/.test(e.STRIPE_TEST_KEY)||!/^pat[!-~]+$/.test((e.AIRTABLE_TEST_TOKEN||'').trim())||!e.VERCEL_URL||!(e.CHECKOUT_TEST_SECRET?.length>=32))return res.status(403).json({message:'Testzugang nicht eingerichtet oder Code ungültig.'});
+ const secret=e.CHECKOUT_TEST_SECRET,body=req.body||{},now=Date.now();
+ const origins=[e.VERCEL_URL,e.VERCEL_BRANCH_URL,'lepetitlouis-website-git-kartentest-lepetitlouis1.vercel.app'].filter(Boolean).map(h=>'https://'+h);
+ const origin=req.headers.origin;
+ const authenticated=same(req.headers['x-checkout-key'],secret);
+ if(!origins.includes(origin)||(!authenticated&&(body.action==='start'||!hasTicket(req,secret,body.id,now))))return res.status(403).json({message:'Bitte den internen Testcode eingeben. Dein Vorgang bleibt erhalten.'});
+ try{
+  const result=await run(body,{...services(e),origin},now);
+  if(authenticated&&rec(result.id)){
+   const expires=now+1800000;
+   res.setHeader('Set-Cookie','__Host-cardtest-'+result.id+'='+expires+'.'+ticket(secret,result.id,expires)+'; Path=/; Max-Age=1800; Secure; HttpOnly; SameSite=Lax')
+  }
+  return res.status(200).json(result)
+ }
  catch(err){return res.status(409).json({message:err?.safe?err.message:'Status unklar. Bitte Stripe und Testtabelle prüfen, bevor ihr fortfahrt.'})}
 }
 module.exports=handler;
