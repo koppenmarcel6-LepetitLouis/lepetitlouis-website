@@ -54,7 +54,9 @@ async function run(b,{air,stripe,origin,secret},now=Date.now()){
  const {action,id}=b;
  if(action==='start'){
   ensure(b.agreement===true&&b.terms===true,'Bitte beide Vereinbarungen getrennt bestätigen.');
-  const first=await air(null,{Testkunde:'test-'+randomBytes(16).toString('hex'),Buchungsreferenz:randomBytes(32).toString('hex'),
+  const times=['2027-01-04T12:00:00+01:00','2027-01-05T13:00:00+01:00','2027-01-06T09:00:00+01:00'];
+  if(b.slot!==undefined)ensure(times.includes(b.slot),'Bitte einen der drei Testtermine auswählen.');
+  const first=await air(null,{...(b.slot?{Terminbeginn:b.slot,Leistungen:'TEST · Shih Tzu S · Baden & Schnitt · starke Verfilzung','Gesamtdauer Minuten':180,'Nachpuffer Minuten':30}:{}),Testkunde:'test-'+randomBytes(16).toString('hex'),Buchungsreferenz:randomBytes(32).toString('hex'),
    Kundentyp:'Neukunde',Freigabe:'TEST bestätigt',Betrag:120,Preisobergrenze:150,Anzahlung:60,
    'Version Stornobedingungen':version,'Stornobedingungen bestätigt am':iso(now),'Version Kartenvereinbarung':version,'Kartenvereinbarung bestätigt am':iso(now),Kartenstatus:'Ausstehend'});
   return {id:first.id,message:'Testkunde angelegt. Jetzt die Anzahlung öffnen.'}
@@ -79,13 +81,13 @@ async function run(b,{air,stripe,origin,secret},now=Date.now()){
   ensure(/^cs_test_\w+$/.test(session),'Bitte erst die Testanzahlung öffnen.');
   const s=await stripe('checkout/sessions/'+session+'?expand[]=payment_intent.payment_method');
   ensure(s.id===session&&s.mode==='payment'&&s.client_reference_id===id&&s.metadata.reference===f.Buchungsreferenz&&s.amount_total===6000&&s.currency==='eur');
-  if(s.payment_status!=='paid')return {id,open:s.status==='open',message:'Anzahlung noch offen. Keine Karte freigegeben.'};
+  if(s.payment_status!=='paid')return {id,slot:f.Terminbeginn,open:s.status==='open',message:'Anzahlung noch offen. Keine Karte freigegeben.'};
   const p=s.payment_intent,m=p?.payment_method;
   ensure(p?.livemode===false&&p.status==='succeeded'&&p.setup_future_usage==='off_session'&&p.amount_received===6000&&p.currency==='eur'&&p.metadata.first===id
     &&/^pi_\w+$/.test(p.id)&&m?.livemode===false&&m.type==='card'&&/^pm_\w+$/.test(m.id)&&/^cus_\w+$/.test(s.customer)&&s.customer===p.customer&&s.customer===m.customer);
   ensure(!f['Widerrufen am']&&(!customer||(customer===s.customer&&pm===m.id&&f['Stripe Payment Intent ID']===p.id)));
   if(!customer)await air(id,{'Stripe Customer ID':s.customer,'Stripe PaymentMethod ID':m.id,'Stripe Payment Intent ID':p.id,'Stripe Zahlungsstatus':'paid-test',Kartenstatus:'Hinterlegt'});
-  return {id,paid:true,message:'Anzahlung bestätigt. Karte beim Stripe-Testkunden hinterlegt.'}
+  return {id,paid:true,slot:f.Terminbeginn,message:'Anzahlung bestätigt. Karte beim Stripe-Testkunden hinterlegt.'}
  }
  ensure(customer&&pm&&((action==='revoke'&&f.Kartenstatus==='Widerrufen')||(f.Kartenstatus==='Hinterlegt'&&!f['Widerrufen am'])),'Keine aktive Testkarte. Bitte Zahlungsstatus prüfen.');
  if(action==='revoke'){
