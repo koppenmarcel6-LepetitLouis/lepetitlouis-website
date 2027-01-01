@@ -1779,7 +1779,7 @@ function render(){closeRequest();
 $$('[data-pkg]').forEach(b=>{const pkg=b.dataset.pkg;
  b.setAttribute('aria-pressed',pkg===st.pkg);b.disabled=pkg!=='br'&&!!st.breed&&!RACES[st.breed][pkg];
  const q=b.disabled?null:quote({pkg,breed:st.breed,size:st.size});
- $('.p',b).textContent=q?(q.fixed?q.price+' € fest':'ab '+q.price+' €'):'Nicht verfügbar';
+ $('.p',b).textContent=q?(q.fixed?q.price+(pkg==='br'?' €':' € fest'):'ab '+q.price+' €'):'Nicht verfügbar';
     const m=st.breed&&BMAP[st.breed]&&BMAP[st.breed].some(x=>x.k===b.dataset.pkg);b.classList.toggle('match',!!m)});
   $$('[data-mat]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mat===st.mat));
   $$('[data-extra]').forEach(b=>b.setAttribute('aria-checked',st[b.dataset.extra]));
