@@ -784,7 +784,7 @@ html,body{background:#fffcf8!important;--brown:#422b1f;--brown-dark:#342014;--te
                 <option value="Baden & Pflege">Baden & Pflegen</option>
                 <option value="Baden & Schnitt">Baden & Schnitt</option>
                 <option value="Baden, Pflege, Carding & Formschnitt">Formschnitt</option>
-                <option value="Welpeneingewöhnung">Welpeneingewöhnung</option>
+                <option value="Bürsten">Bürsten</option><option value="Welpeneingewöhnung">Welpeneingewöhnung</option>
                 <option value="Katzenpflege">Katzenpflege</option>
                 </select>
               </div>
@@ -941,6 +941,7 @@ function quote({pet='dog',breed='',pkg,size,mat=0,thalasso=false,teeth=false}){
 function pkgKey(service){return service==='Baden & Pflege'?'bp':service==='Baden & Schnitt'?'bs':service==='Baden, Pflege, Carding & Formschnitt'?'cf':''}
 function tariffBreed(breed){return Object.keys(RACES).find(n=>n.toLowerCase()===String(breed||'').trim().toLowerCase())}
 function tariff(p){
+ if(p.service==='Bürsten')return {price:60,minutes:60,fixed:true};
  if(p.service==='Katzenpflege'||p.service==='Welpeneingewöhnung')return quote({pet:p.service==='Katzenpflege'?'cat':'puppy'});
  if(!p.size||!pkgKey(p.service))return null;
  try{return quote({breed:p.breed||'',size:p.size.toUpperCase(),pkg:pkgKey(p.service)})}catch{return null}
@@ -1072,6 +1073,7 @@ function updateBreedSizeWarning() {
 }
 
 var zeegLinks = {
+  brush:'https://zeeg.me/annemausolf/buersten',
   's':  'https://zeeg.me/annemausolf/termin-s',
   'm':  'https://zeeg.me/annemausolf/termin-m',
   'l':  'https://zeeg.me/annemausolf/termin-l',
@@ -1179,7 +1181,7 @@ function renderExtraDogs() {
           '<option value="Baden & Pflege">Baden & Pflegen</option>' +
           '<option value="Baden & Schnitt">Baden & Schnitt</option>' +
           '<option value="Baden, Pflege, Carding & Formschnitt">Formschnitt</option>' +
-          '<option value="Welpeneingewöhnung">Welpeneingewöhnung</option>' +
+          '<option value="Bürsten">Bürsten</option><option value="Welpeneingewöhnung">Welpeneingewöhnung</option>' +
         '</select></div>' +
         '<div class="ff"><label>Größenklasse</label><select id="fv-size-' + index + '" onchange="updateMultiDogSummaryPreview()">' +
           '<option value="">Bitte wählen</option><option value="s">S – bis 40 cm</option><option value="m">M – bis 50 cm</option><option value="l">L – bis 60 cm</option><option value="xl">XL – bis 80 cm</option>' +
@@ -1273,12 +1275,13 @@ function collectFlowPets() {
       notes:((document.getElementById('fv-notes' + suffix)||{}).value||'').trim(),
       imageRequestId:index === 1 ? referenceImageRequestId : (extraDogImageRequestIds[index]||'')
     };
+    if(pet.service==='Bürsten')pet.matting='none';
     var basePrice = getPetPrice(pet);
     var matting = getMatting(pet.matting) || mattingOptions.none;
     pet.price = basePrice == null ? null : basePrice + matting.min;
     pet.maxPrice = basePrice == null ? null : basePrice + matting.max;
     pet.durationMinutes = getPetDuration(pet) + matting.minutes;
-    if(january&&flowAnimalType==='dog'&&pet.service!=='Welpeneingewöhnung'&&basePrice!=null){
+    if(january&&flowAnimalType==='dog'&&pet.service!=='Bürsten'&&pet.service!=='Welpeneingewöhnung'&&basePrice!=null){
       const picks=window.frameElement.pets[index-1],cost=(picks?.thalasso?25:0)+(picks?.teeth?20:0);
       pet.price+=cost;pet.maxPrice+=cost;pet.durationMinutes+=(picks?.thalasso?20:0)+(picks?.teeth?20:0);
       if(cost)pet.extras=[picks.thalasso?'Thalasso':'',picks.teeth?'Zahnpflege':''].filter(Boolean).join(', ');
@@ -1446,7 +1449,7 @@ function flowSelectService() {
   document.querySelectorAll('.sbv2-price[data-size]').forEach(function(label) {
     var size = label.getAttribute('data-size');
     var price = getFlowPrice(size);
-    var fixedPrice = isPomeranianFixedPrice(breed, size, serviceName);
+    var fixedPrice = serviceName==='Bürsten'||isPomeranianFixedPrice(breed, size, serviceName);
     label.textContent = price == null ? 'Preis nach Auswahl' : (fixedPrice ? formatPrice(price) + ' € Festpreis' : 'ab ' + formatPrice(price) + ' €');
   });
 }
@@ -1953,6 +1956,7 @@ function openZeegFinal() {
   var useFlexibleDuration = pets.length > 1 || withMatting || (january&&flowAnimalType==='dog'&&leistung!=='Welpeneingewöhnung'&&totals.durationMinutes!==dogDurations[firstPet.size]);
   var link;
   if (pets.length === 1 && leistung === 'Welpeneingewöhnung') link = zeegLinks.puppy;
+  else if (pets.length===1 && flowAnimalType==='dog' && leistung==='Bürsten') link=zeegLinks.brush;
   else if (useFlexibleDuration && totals.durationMinutes <= 240) link = zeegLinks.multiA;
   else if (useFlexibleDuration && totals.durationMinutes <= 390) link = zeegLinks.multiB;
   else if (useFlexibleDuration) link = zeegLinks.multiC;
@@ -2186,7 +2190,7 @@ if(window.frameElement?.pets){
  return {...p,price:price+m.min+extra,maxPrice:price+m.max+extra,durationMinutes:getPetDuration(p)+m.minutes+(january?20*(Number(p.teeth)+Number(p.thalasso)):0)};
  });
  const totals=getMultiDogTotals(pets);
- const text=(january?'Deine Auswahl · ':'Anfrage bis 31.12. · ')+(totals.maxPrice>totals.price?totals.price+'–'+totals.maxPrice:(pets[0].pet==='cat'?'':'ab ')+totals.price)+' € · ca. '+formatDurationMinutes(totals.durationMinutes);
+ const text=(january?'Deine Auswahl · ':'Anfrage bis 31.12. · ')+(totals.maxPrice>totals.price?totals.price+'–'+totals.maxPrice:(pets.every(p=>p.pet==='cat'||p.service==='Bürsten')?'':'ab ')+totals.price)+' € · ca. '+formatDurationMinutes(totals.durationMinutes);
  const extras=!january&&pets.some(p=>/Wunsch:/.test(p.notes));
  window.frameElement.recap(text+(extras?' · Extras als Wunsch vermerkt, Preis und Dauer nach Absprache.':'')+' · Bitte prüfe die Angaben.');
 }
