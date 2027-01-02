@@ -255,6 +255,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .breed-hint b{color:var(--caramel);font-weight:500}
 .pkgs{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .pkgs .opt{padding:18px}
+#brushTimes{border:0;min-width:0;margin:20px 0 0;padding:0}
+#brushTimes[hidden]{display:none}
+#brushTimes legend{font:400 22px/1.35 var(--serif);margin-bottom:12px}
+#brushTimes label{cursor:pointer;display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:4px 12px;border:1px solid var(--sand2);border-radius:16px;padding:15px 17px;background:var(--cream);transition:background .2s,border-color .2s}
+#brushTimes label+label{margin-top:9px}
+#brushTimes label:has(:checked){background:var(--paper);border-color:var(--ink);box-shadow:0 3px 12px #2c1a0e0b}
+#brushTimes input{width:17px;height:17px;accent-color:var(--ink);margin:0;appearance:auto}
+#brushTimes strong{font:500 17px/1.4 var(--sans)}
+#brushTimes b{font:400 21px/1.3 var(--serif);color:#88562e}
+#brushTimes small{grid-column:2/-1;color:var(--ink2);font:400 15px/1.45 var(--sans)}
+#brushTimes label:focus-within{outline:2px solid var(--caramel);outline-offset:3px}
 .toggle{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 18px;border:1px solid rgba(44,26,14,.14);border-radius:16px;background:rgba(255,255,255,.5);margin-bottom:10px;cursor:pointer;transition:background .3s,border-color .3s}
 .toggle:hover{background:#fff}
 .toggle .tx b{font-weight:500;display:block}
@@ -999,8 +1010,13 @@ footer{background:var(--night);color:var(--cream);padding:clamp(70px,9vw,120px) 
               <button class="opt" data-pkg="bp" aria-pressed="false"><span class="fit">passt zur Rasse</span><span class="t">Baden &amp; Pflegen</span><span class="s">Das Basisprogramm von Kopf bis Pfote</span><span class="p" data-p="bp">ab 95 €</span></button>
               <button class="opt" data-pkg="bs" aria-pressed="true"><span class="fit">passt zur Rasse</span><span class="t">Baden, Pflege &amp; Schnitt</span><span class="s">Das Komplettpaket mit Schere &amp; Maschine</span><span class="p" data-p="bs">ab 125 €</span></button>
               <button class="opt" data-pkg="cf" aria-pressed="false"><span class="fit">passt zur Rasse</span><span class="t">Carding &amp; Formschnitt</span><span class="s">Unterwolle raus, Form mit der Schere</span><span class="p" data-p="cf">ab 90 €</span></button>
-              <button class="opt" data-pkg="br" aria-pressed="false"><span class="t">Bürsten</span><span class="s">60 Minuten · Für alle Größen</span><span class="p" data-p="br">60 €</span></button>
+              <button class="opt" data-pkg="br" aria-pressed="false"><span class="t">Bürsten</span><span class="s">30, 60 oder 90 Minuten · Für alle Größen</span><span class="p" data-p="br">ab 35 €</span></button>
             </div>
+            <fieldset id="brushTimes" hidden><legend>Wie lange darf ich bürsten?</legend>
+              <label><input type="radio" name="brushTime" value="30"><strong>30 Minuten</strong><b>35 €</b><small>Für die regelmäßige Pflege zwischendurch und kleine Fellmengen.</small></label>
+              <label><input type="radio" name="brushTime" value="60" checked><strong>60 Minuten</strong><b>60 €</b><small>Für gründliches Bürsten bei längerem oder dichterem Fell.</small></label>
+              <label><input type="radio" name="brushTime" value="90"><strong>90 Minuten</strong><b>90 €</b><small>Für intensive Pflege bei viel Unterwolle oder langem, dichtem Fell.</small></label>
+            </fieldset>
           </div>
 
           <div class="step rv">
@@ -1078,7 +1094,9 @@ footer{background:var(--night);color:var(--cream);padding:clamp(70px,9vw,120px) 
           <tr><td>Baden &amp; Pflegen</td><td>ab 50 €</td><td>ab 95 €</td><td>ab 125 €</td><td>ab 155 €</td></tr>
           <tr><td>Baden, Pflege &amp; Schnitt</td><td>ab 90 €</td><td>ab 125 €</td><td>ab 155 €</td><td>ab 185 €</td></tr>
           <tr><td>Carding &amp; Formschnitt</td><td>ab 50 €</td><td>ab 90 €</td><td>ab 125 €</td><td>ab 155 €</td></tr>
-          <tr><td>Bürsten · 60 Minuten</td><td>60 €</td><td>60 €</td><td>60 €</td><td>60 €</td></tr>
+          <tr><td>Bürsten · 30 Min.</td><td>35 €</td><td>35 €</td><td>35 €</td><td>35 €</td></tr>
+          <tr><td>Bürsten · 60 Min.</td><td>60 €</td><td>60 €</td><td>60 €</td><td>60 €</td></tr>
+          <tr><td>Bürsten · 90 Min.</td><td>90 €</td><td>90 €</td><td>90 €</td><td>90 €</td></tr>
         </tbody>
       </table>
       <p style="font-size:14px;color:var(--ink3);margin-top:12px">Standardpreise ab 01.01.2027. Je nach Rasse gelten abweichende Preise und Zeiten. Größen: S bis 40 cm · M bis 50 cm · L bis 60 cm · XL bis 80 cm Schulterhöhe. Verfilzung: leicht +10 €, mittel +25 €, stark +30–60 €. Trimmen bieten wir derzeit nicht an.</p>
@@ -1708,9 +1726,9 @@ const RACES={
 "Königspudel":{"bs":["L",150,180]}
 };
 const MATS=[['Keine Verfilzung',0,0],['Leichte Verfilzung',10,15],['Mittlere Verfilzung',25,30],['Starke Verfilzung',30,60]];
-function quote({pet='dog',breed='',pkg,size,mat=0,thalasso=false,teeth=false}){
+function quote({pet='dog',breed='',pkg,size,brushMinutes=60,mat=0,thalasso=false,teeth=false}){
  if(pet==='cat'||pet==='puppy')return {price:pet==='cat'?50:35,minutes:pet==='cat'?60:35,fixed:true};
- if(pet==='dog'&&pkg==='br')return {base:60,price:60,minutes:60,duration:60,variable:0,fixed:true,size};
+ if(pet==='dog'&&pkg==='br'){const price={30:35,60:60,90:90}[brushMinutes];if(!price)throw Error('Dauer fehlt');return {base:price,price,minutes:brushMinutes,duration:brushMinutes,variable:0,fixed:true,size}}
  if(pet!=='dog'||!Object.hasOwn(PRICES,pkg)||!Number.isInteger(mat)||!MATS[mat]||typeof thalasso!=='boolean'||typeof teeth!=='boolean')throw Error('Auswahl ungültig');
  const name=Object.keys(RACES).find(n=>n.toLowerCase()===breed.trim().toLowerCase());
  const row=name&&RACES[name][pkg];
@@ -1722,7 +1740,7 @@ function quote({pet='dog',breed='',pkg,size,mat=0,thalasso=false,teeth=false}){
 }
 
 const PKGN={br:'Bürsten',bp:'Baden & Pflegen',bs:'Baden, Pflege & Schnitt',cf:'Carding & Formschnitt'};
-const INCL={br:['60 Minuten Bürsten','Für alle Rassen und Größen'],
+const INCL={
  bp:['Baden mit Massagebrause','Shampoo & Conditioner passend zum Felltyp','Fachgerechtes Föhnen','Sanftes Bürsten','Intimpflege','Augenpflege (Reinigung & Freischneiden)','Ohrenpflege (Reinigung & ggf. Zupfen)','Pfotenpflege (Krallen, Ballen, Balsam)'],
  bs:['Baden mit Massagebrause','Shampoo & Conditioner passend zum Felltyp','Fachgerechtes Föhnen & Bürsten','Fachgerechter Schnitt (Schere & Maschine)','Intim-, Augen-, Ohren- & Pfotenpflege','Gesichts-Refresh innerhalb von 2 Monaten inklusive'],
  cf:['Baden mit Massagebrause','Shampoo & Conditioner passend zum Felltyp','Fachgerechtes Föhnen','Gründliche Unterwollentfernung (Carding)','Formschnitt mit der Schere','Intim-, Augen-, Ohren- & Pfotenpflege','Gesichts-Refresh innerhalb von 2 Monaten inklusive']};
@@ -1734,7 +1752,7 @@ const BMAP=Object.fromEntries(Object.entries(RACES).map(([name,v])=>[name,Object
 
 $('#breeds').innerHTML=Object.keys(BMAP).sort((a,b)=>a.localeCompare(b,'de')).map(b=>`<option value="${b}">`).join('');
 const SIZEINFO={S:['bis 40 cm','Shih Tzu, Yorkie, Westie'],M:['bis 50 cm','Cockapoo, Goldendoodle, Aussie'],L:['bis 60 cm','Golden Retriever, Bearded Collie'],XL:['bis 80 cm','Berner, Leonberger, Neufundländer']};
-const st={pet:'dog',size:'M',pkg:'bs',thalasso:false,teeth:false,mat:0,breed:''};
+const st={brushMinutes:60,pet:'dog',size:'M',pkg:'bs',thalasso:false,teeth:false,mat:0,breed:''};
 const prior=[],addPet=$('#addPet'),priorPets=$('#priorPets');
 const subtotal=()=>prior.reduce((a,x)=>a+quote(x).price,0);
 const durMin=()=>quote(st).minutes+prior.reduce((a,x)=>a+quote(x).minutes,0);
@@ -1752,7 +1770,7 @@ function drawPrior(){
 addPet.onclick=()=>{
  if(prior.length>=2||puppySelected)return;
  prior.push({...st,label:$('#sumSel').textContent});
- Object.assign(st,{breed:'',size:'M',pkg:'bs',mat:0,teeth:false,thalasso:false});
+ Object.assign(st,{brushMinutes:60,breed:'',size:'M',pkg:'bs',mat:0,teeth:false,thalasso:false});
  $('#breedInput').value='';$('#breedHint').textContent='Wähle die Pflege für den nächsten Hund.';render();
  if(st.pet==='dog')$('#breedInput').focus({preventScroll:true});
  $('#cfg').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})
@@ -1762,6 +1780,7 @@ const fmtDur=m=>Math.floor(m/60)+' Std.'+(m%60?' '+m%60+' Min.':'');
 const fmtClock=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 let shown=125,puppySelected=false;
 function animPrice(to){const from=shown;shown=to;const t0=performance.now();const el=$('#sumPrice');const step=n=>{if(puppySelected||shown!==to)return;const k=clamp((n-t0)/600);el.textContent=Math.round(lerp(from,to,1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+$('#brushTimes').onchange=e=>{st.brushMinutes=Number(e.target.value);render()};
 function render(){closeRequest();
   if(puppySelected){
     puppySelected=false;
@@ -1771,6 +1790,8 @@ function render(){closeRequest();
     $('#puppyReset').hidden=true;
   }
   const brushing=st.pet==='dog'&&st.pkg==='br';
+  $('#brushTimes').hidden=!brushing;
+  $$('#brushTimes input').forEach(el=>el.checked=Number(el.value)===st.brushMinutes);
   if(brushing){st.mat=0;st.teeth=st.thalasso=false}
   for(const sel of ['[data-mat]','[data-extra]'])$(sel).closest('.step').style.display=brushing?'none':'';
   drawPrior();const cfg=$('#cfg');cfg.classList.toggle('is-cat',st.pet==='cat');
@@ -1779,7 +1800,7 @@ function render(){closeRequest();
 $$('[data-pkg]').forEach(b=>{const pkg=b.dataset.pkg;
  b.setAttribute('aria-pressed',pkg===st.pkg);b.disabled=pkg!=='br'&&!!st.breed&&!RACES[st.breed][pkg];
  const q=b.disabled?null:quote({pkg,breed:st.breed,size:st.size});
- $('.p',b).textContent=q?(q.fixed?q.price+(pkg==='br'?' €':' € fest'):'ab '+q.price+' €'):'Nicht verfügbar';
+ $('.p',b).textContent=pkg==='br'?(brushing?quote(st).price+' €':'ab 35 €'):q?(q.fixed?q.price+(pkg==='br'?' €':' € fest'):'ab '+q.price+' €'):'Nicht verfügbar';
     const m=st.breed&&BMAP[st.breed]&&BMAP[st.breed].some(x=>x.k===b.dataset.pkg);b.classList.toggle('match',!!m)});
   $$('[data-mat]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mat===st.mat));
   $$('[data-extra]').forEach(b=>b.setAttribute('aria-checked',st[b.dataset.extra]));
@@ -1788,7 +1809,7 @@ $$('[data-pkg]').forEach(b=>{const pkg=b.dataset.pkg;
   let price,sel,note='',incl;
   if(st.pet==='cat'){price=50;sel='Katze · Katzenpflege · Festpreis';incl=CAT_INCL}
   else{
-const q=quote(st);price=q.base;incl=[...INCL[st.pkg]];
+const q=quote(st);price=q.base;incl=brushing?[st.brushMinutes+' Minuten Bürsten','Für alle Rassen und Größen']:[...INCL[st.pkg]];
     const ex=[];if(st.thalasso){price+=25;ex.push('Thalasso');incl.push('Thalasso-Pflegebad (20 Min.)')}
     if(st.teeth){price+=20;ex.push('Zahnpflege');incl.push('Ultraschall-Zahnpflege (20 Min.) mit 20 % Kombi-Rabatt')}
 price=q.price;
@@ -1880,13 +1901,13 @@ function openRequest(e){
  e.preventDefault();
  const frame=document.createElement('iframe');
  const items=puppySelected?[{pet:'dog',breed:'',size:'S',mat:0,puppy:true}]:[...prior,st];
- frame.pets=items.map(p=>({pet:p.pet,breed:p.breed||(p===st?$('#breedInput').value.trim():''),size:(p.size||'S').toLowerCase(),service:p.pet==='cat'?'Katzenpflege':p.puppy?'Welpeneingewöhnung':({br:'Bürsten',bp:'Baden & Pflege',bs:'Baden & Schnitt',cf:'Baden, Pflege, Carding & Formschnitt'})[p.pkg],teeth:p.pet==='dog'&&!!p.teeth,thalasso:p.pet==='dog'&&!!p.thalasso,mat:p.pet==='cat'?'none':['none',Date.now()>=Date.parse('2027-01-01T00:00:00+01:00')?'light':'none','medium','severe'][p.mat],notes:p.pet==='cat'?'':[p.mat===1?'Leichte Verfilzung':'',p.thalasso?'Wunsch: Thalasso':'',p.teeth?'Wunsch: Ultraschall-Zahnpflege':''].filter(Boolean).join(', ')}));
+ frame.pets=items.map(p=>({pet:p.pet,brushMinutes:p.pet==='dog'&&p.pkg==='br'?p.brushMinutes:undefined,breed:p.breed||(p===st?$('#breedInput').value.trim():''),size:(p.size||'S').toLowerCase(),service:p.pet==='cat'?'Katzenpflege':p.puppy?'Welpeneingewöhnung':({br:'Bürsten',bp:'Baden & Pflege',bs:'Baden & Schnitt',cf:'Baden, Pflege, Carding & Formschnitt'})[p.pkg],teeth:p.pet==='dog'&&!!p.teeth,thalasso:p.pet==='dog'&&!!p.thalasso,mat:p.pet==='cat'?'none':['none',Date.now()>=Date.parse('2027-01-01T00:00:00+01:00')?'light':'none','medium','severe'][p.mat],notes:p.pet==='cat'?'':[p.mat===1?'Leichte Verfilzung':'',p.thalasso?'Wunsch: Thalasso':'',p.teeth?'Wunsch: Ultraschall-Zahnpflege':''].filter(Boolean).join(', ')}));
  const recap=$('#bkRecap'),title=document.createElement('b');
  title.textContent=$('#sumSel').textContent;
  recap.replaceChildren(title);
  $('#sumView').hidden=true;$('#liveView').hidden=false;sumEl.classList.add('bk-open');
  const wait=$('#bookingWait');wait.hidden=false;wait.textContent='Die Terminanfrage wird geladen …';
- frame.id='inlineForm';frame.title='Terminanfrage · Kundenstatus und Tier';frame.src='anfrage.html?v=270102br';frame.hidden=true;
+ frame.id='inlineForm';frame.title='Terminanfrage · Kundenstatus und Tier';frame.src='anfrage.html?v=270102zeiten';frame.hidden=true;
  frame.recap=text=>recap.replaceChildren(title,document.createTextNode(text));frame.reveal=n=>{recap.hidden=n===2||n===3;sumEl.scrollTop=0;sumEl.scrollIntoView({block:'start'})};
  const fail=()=>{if(frame.isConnected&&frame.hidden)wait.innerHTML='Die Terminanfrage konnte nicht geladen werden. <a href="https://wa.me/4917673672723">Anni per WhatsApp kontaktieren</a>'};
  frame.onload=()=>{if(!frame.contentDocument?.getElementById('cardExisting'))return fail();frame.hidden=false;wait.hidden=true;frame.contentWindow.fit()};
