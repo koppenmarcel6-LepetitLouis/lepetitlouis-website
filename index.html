@@ -1776,7 +1776,7 @@ addPet.onclick=()=>{
  $('#cfg').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})
 };
 
-const fmtDur=m=>Math.floor(m/60)+' Std.'+(m%60?' '+m%60+' Min.':'');
+const fmtDur=m=>m<60?m+' Min.':Math.floor(m/60)+' Std.'+(m%60?' '+m%60+' Min.':'');
 const fmtClock=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 let shown=125,puppySelected=false;
 function animPrice(to){const from=shown;shown=to;const t0=performance.now();const el=$('#sumPrice');const step=n=>{if(puppySelected||shown!==to)return;const k=clamp((n-t0)/600);el.textContent=Math.round(lerp(from,to,1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
